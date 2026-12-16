@@ -1,0 +1,14 @@
+# Finux QOIN product and security scope
+
+Qnero is the planned new Wownero-derived network, QOIN its native asset. No premine, no Block 1 release, no import of legacy QNR balances. Design target 100 million cap; the initial 13.375 reward and 68 months + 1 day halving schedule do not exhaust that cap, so final emission remains unresolved. 300-second target and 288 nominal monetary blocks/day, 60 acoustic records/day; one monetary consensus.
+
+## Product requirements
+- Qoiner: full and pruned node design, CPU proof-of-work evaluation, independent verification, solo/pool support, bounded thermal controls, optional Delta 4 Hz / Theta 7.83 Hz / Alpha 11.11 Hz metadata and sound. No audio gating; no claim of physical energy backing.
+- Graysons Vault: local key generation, deterministic recovery design, encrypted Google Drive/iCloud file storage, offline paper and encrypted portable file backups, subaddresses, private-by-default payments, explicitly authorized public transfers, view-only/audit capabilities only if compatible with the chosen privacy design.
+- .frostchain: proposed human-readable ASCII namespace; 3–32 lowercase alphanumeric characters with interior hyphens (candidate UX rule, not consensus). Signed registration and update, uniqueness, anti-squatting policy, network/domain binding, authenticated resolution, fresh payment destinations, name confirmation, safe key rotation and no mandatory real-name disclosure. Public aliases can leak identity; avoid linking all outputs to a name. Name-format validation is not availability, ownership, registration or a payment address.
+- IceLynx: read-only public status feed, observed height, tip hash, issuance, UTC time and optional validated peer count, mempool count, difficulty and network hash-rate estimate. No fabricated telemetry; display unavailable when no fresh feed. Full block/transaction lookup and name resolution require an actual node/indexer. Do not expose wallet or miner control APIs.
+- Quantum hardening: NIST ML-DSA/SLH-DSA and ML-KEM are candidate primitives, not a complete private cryptocurrency. Audit anonymous authorization, recipient discovery, amount confidentiality, supply conservation, nullifier uniqueness, PoW assumptions, Q-Ratchet key lifecycle, optional 60-block transition policy, backup recovery and downgrade protection. Never use public sine waves as key entropy.
+- Theft Lab: authorized testnet bounty proposal; zero QOIN locked before launch.
+
+## Release gates
+Independent expert review, reproducible source and binaries, validated test vectors, differential Tape A/B validation, peer sync and reorg tests, private payment proofs, restore tests across devices, signed software distribution and monetary audit. Mainnet remains unreleased until explicitly approved. The public site is an informational portal, not a wallet, node or production miner. Browser name checker and audio preview are local UI tools, not consensus features.
