@@ -2,7 +2,7 @@ name: PQ07 Android private alpha
 on:
   push:
     branches: [pq07-android-private-alpha]
-    paths: [pq07-android/BUILD_READY]
+    paths: [pq07-android/BUILD_READY, .github/workflows/pq07-android.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build
