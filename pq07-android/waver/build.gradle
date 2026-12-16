@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'me.qoin.waver'
+ compileSdk 35
+ defaultConfig { applicationId 'me.qoin.waver.pq08'; minSdk 26; targetSdk 35; versionCode 8; versionName '0.8-private-alpha' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ sourceSets { main.java.srcDirs += '../app/src/main/java'; main.java.exclude '**/MainActivity.java' }
+ packaging { resources { excludes += ['META-INF/versions/**','META-INF/INDEX.LIST','META-INF/*.SF','META-INF/*.DSA','META-INF/*.RSA'] } }
+}
+dependencies { implementation 'org.bouncycastle:bcprov-jdk18on:1.80' }
