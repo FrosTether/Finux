@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+ namespace 'tech.finux.qoinmobile'
+ compileSdk 35
+ defaultConfig { minSdk 26; targetSdk 34; versionCode 1; versionName '0.4.0-lab' }
+ flavorDimensions 'product'
+ productFlavors {
+  qoiner { dimension 'product'; applicationId 'tech.finux.qoiner.lab'; manifestPlaceholders = [appLabel:'Qoiner Lab'] }
+  vault { dimension 'product'; applicationId 'tech.finux.graysonsvault.lab'; manifestPlaceholders = [appLabel:'Graysons Vault Lab'] }
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+ packaging { resources { excludes += ['META-INF/versions/**', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*'] } }
+}
+dependencies {
+ vaultImplementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+ testImplementation 'junit:junit:4.13.2'
+}

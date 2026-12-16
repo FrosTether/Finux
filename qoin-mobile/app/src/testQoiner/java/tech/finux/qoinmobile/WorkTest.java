@@ -1,0 +1,1 @@
+package tech.finux.qoinmobile; import org.junit.Test; import static org.junit.Assert.*; public class WorkTest{@Test public void work()throws Exception{byte[] c=new byte[32];for(long n=0;n<2000000;n++){byte[] h=Work.hash(c,n);if(Work.meets(h)){assertTrue(Work.verify(c,n,h));h[2]^=1;assertFalse(Work.verify(c,n,h));return;}}fail("fixture search limit");}}
