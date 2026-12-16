@@ -26,7 +26,7 @@ public final class Spend {
     private static final SecureRandom RNG=new SecureRandom();
     public static byte[] hash(int bits, byte[] b) { SHA3Digest d=new SHA3Digest(bits); d.update(b,0,b.length); byte[] r=new byte[bits/8];d.doFinal(r,0);return r; }
     public static byte[] join(byte[]... bs) {int n=0;for(byte[] b:bs)n+=b.length;ByteBuffer z=ByteBuffer.allocate(n);for(byte[] b:bs)z.put(b);return z.array();}
-    public static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte v:b)s.append(String.format(java.util.Locale.ROOT,"%02x",v&255));return s.toString();}
+    public static String hex(byte[] b){char[] out=new char[b.length*2];String h="0123456789abcdef";for(int i=0;i<b.length;i++){int v=b[i]&255;out[2*i]=h.charAt(v>>>4);out[2*i+1]=h.charAt(v&15);}return new String(out);}
     public static byte[] unhex(String s){s=s.trim();if(s.length()%2!=0||s.length()>40000||!s.matches("[0-9a-fA-F]+"))throw new IllegalArgumentException("Invalid hex");byte[] r=new byte[s.length()/2];for(int i=0;i<r.length;i++)r[i]=(byte)Integer.parseInt(s.substring(2*i,2*i+2),16);return r;}
     public static byte[] random(int n){byte[] b=new byte[n];RNG.nextBytes(b);return b;}
     public static AsymmetricCipherKeyPair generate(){MLDSAKeyPairGenerator g=new MLDSAKeyPairGenerator();g.init(new MLDSAKeyGenerationParameters(RNG,MLDSAParameters.ml_dsa_87));return g.generateKeyPair();}
