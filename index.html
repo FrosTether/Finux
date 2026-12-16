@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FROST PROTOCOL | FINUX HUB</title>
+    <title>Finux | Qoin &amp; Frost Protocol</title>
+    <meta name="description" content="Finux Qoin: a privacy-first digital currency project designed for post-quantum resistance. Qoiner, Graysons Wallet and Ice Lynx.">
     <link rel="stylesheet" href="/static/theme.css">
     <style>
         /* Fallback CSS if theme.css isn't loaded yet */
@@ -15,6 +16,23 @@
         .card:hover { background: var(--neon-green); color: var(--dark-bg); cursor: pointer; }
         a { color: inherit; text-decoration: none; display: block; height: 100%; width: 100%; }
         h1, h2 { text-align: center; border-bottom: 1px solid var(--neon-green); }
+        .qoin { margin: 24px 0; padding: clamp(16px, 3vw, 28px); color: #e1f3f7; background: #0b1822; border: 1px solid #22758a; border-radius: 14px; line-height: 1.6; font-family: system-ui, sans-serif; }
+        .qoin h2 { text-align: left; color: #7ce6f7; border: 0; margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.7rem); }
+        .qoin-kicker { color: #9dc9d5; letter-spacing: .12em; font-size: .78rem; font-weight: 700; }
+        .qoin-lead { font-size: 1.15rem; font-weight: 650; }
+        .qoin-notice { padding: 12px; background: #172934; border-left: 3px solid #e9bb75; }
+        .qoin-apps { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 12px; }
+        .qoin-apps article { min-width: 0; padding: 14px; border: 1px solid #355363; border-radius: 10px; }
+        .qoin-apps h3 { margin: 0; color: #7ce6f7; }
+        .qoin a { color: #9aeeff; display: inline-block; width: auto; height: auto; text-decoration: underline; text-underline-offset: .18em; }
+        .qoin a:focus-visible { outline: 2px solid #e9bb75; outline-offset: 4px; }
+        .qoin-spec { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 10px; }
+        .qoin-spec div { padding: 10px; border-top: 1px solid #355363; }
+        .qoin-spec dt { color: #9dc9d5; font-size: .8rem; }
+        .qoin-spec dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+        .qoin-links { display: flex; flex-wrap: wrap; gap: 12px; }
+        .qoin-links a { padding: 10px 14px; border: 1px solid #22758a; border-radius: 8px; }
+        @media (max-width: 480px) { body { padding: 8px; } .container { padding: 12px; } .grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -25,6 +43,27 @@
             <span>NODE: {{ node_id }}</span>
             <span>SYSTEM: <span style="color: {{ 'lime' if integrity else 'red' }}">{{ integrity_msg }}</span></span>
         </div>
+
+        <section class="qoin" aria-labelledby="qoin-title">
+            <p class="qoin-kicker">FINUX / NATIVE CURRENCY PROJECT</p>
+            <h2 id="qoin-title">Finux Qoin (QOIN)</h2>
+            <p class="qoin-lead">Privacy by default. Post-quantum resistance by design. Transparency by choice.</p>
+            <p>Finux Qoin is a native digital currency in development, inspired by Monero's privacy model. Independent cryptographic review of confidential post-quantum spending is a requirement before public launch. Public payments are optional and must be deliberately authorized.</p>
+            <p class="qoin-notice"><strong>Development status:</strong> The new QOIN network has not launched. Existing downloads may use the older public QNR chain; those balances do not carry over. No premine, founder allocation, token sale or guaranteed returns. Never enter your wallet recovery words on this website.</p>
+            <div class="qoin-apps">
+                <article><h3>Qoiner</h3><p>Permissionless CPU mining, thermal safeguards and independently verifiable audio receipts. Listening is optional in the planned protocol.</p><a href="https://get.finux.tech/">Software and status</a></article>
+                <article><h3>Graysons Wallet</h3><p>Local key management, confidential payments by default and optional public transfers. Private spending is not yet live.</p><a href="https://github.com/FrosTether/Graysons-Wallet/pull/7">Wallet development</a></article>
+                <article><h3>Ice Lynx</h3><p>Read-only block explorer for public network facts, hashes and rewards, without access to private wallet secrets.</p><a href="https://github.com/FrosTether/Graysons-Wallet/pull/7">Explorer development</a></article>
+            </div>
+            <dl class="qoin-spec">
+                <div><dt>Planned lifetime cap</dt><dd>27,670,116.110564327422 QOIN</dd></div>
+                <div><dt>Initial block subsidy</dt><dd>13.375 QOIN</dd></div>
+                <div><dt>Target block interval</dt><dd>300 seconds</dd></div>
+                <div><dt>Genesis issuance</dt><dd>0 QOIN</dd></div>
+            </dl>
+            <p>Planned smooth emission with a bounded tail. Standardized post-quantum node signatures are being prototyped; they do not yet secure private wallet transactions. Audio hashes verify receipt integrity, not ownership or energy expenditure. Optional bonded service nodes remain experimental.</p>
+            <div class="qoin-links"><a href="https://get.finux.tech/">Get Finux software</a><a href="https://github.com/FrosTether/qoin/pull/2">Protocol and security roadmap</a></div>
+        </section>
 
         <h2>🕹️ ARCADE & FINANCE</h2>
         <div class="grid">
