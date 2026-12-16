@@ -34,7 +34,7 @@ public final class Frost {
  public static byte[] shake(byte[] b,int n){SHAKEDigest d=new SHAKEDigest(256);d.update(b,0,b.length);byte[] out=new byte[n];d.doFinal(out,0,n);return out;}
  /** Fixed-point triangle-wave synthesis, 16 kHz stereo, 156 seconds. Exact from recipe. */
  public static byte[] recipe(byte[] challenge){if(challenge.length!=32)throw new IllegalArgumentException();return Spend.join("QLC156V1".getBytes(StandardCharsets.US_ASCII),challenge);}
- public static int mode(byte[] r){byte[] b=shake(r,32);for(byte v:b){int x=v&255;if(x<252)return x%9;}return (shake(Spend.join(r,new byte[]{1}),1)[0]&255)%9;}
+ public static int mode(byte[] r){for(int counter=0;;counter++){byte[] b=shake(Spend.join(r,ByteBuffer.allocate(4).putInt(counter).array()),32);for(byte v:b){int x=v&255;if(x<252)return x%9;}}}
  public static final int[] MODES={174,285,396,417,528,639,741,852,963};
  private static int wave(long phase){int p=(int)(phase&65535);return p<32768?p-16384:49152-p;}
  public static byte[] pcmChunk(byte[] r,int start,int count){
