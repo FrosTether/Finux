@@ -1,0 +1,39 @@
+name: PQ07 Android private alpha
+on:
+  push:
+    branches: [pq07-android-private-alpha]
+    paths: [pq07-android/BUILD_READY]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build
+        working-directory: pq07-android
+        run: gradle --no-daemon assembleDebug
+      - name: Verify APK
+        run: |
+          APK=pq07-android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          cp "$APK" My-Qoin-PQ07-private-alpha.apk
+          sha256sum My-Qoin-PQ07-private-alpha.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: My-Qoin-PQ07-private-alpha
+          path: |
+            My-Qoin-PQ07-private-alpha.apk
+            SHA256SUMS.txt
+          retention-days: 14
