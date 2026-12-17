@@ -8,7 +8,7 @@ import omega_resonance as r
 
 class Policy(unittest.TestCase):
     def test_cap(self):
-        self.assertEqual(p.CAP,27_670_116_110_564_327_422)
+        self.assertEqual(p.CAP,33_000_000_082_419_910_000)
         self.assertEqual(p.reward(0),p.INITIAL)
         self.assertEqual(p.reward(p.CAP),0)
         self.assertEqual(p.reward(p.CAP-1),1)
