@@ -2,8 +2,8 @@ plugins { id 'com.android.application' }
 android {
  namespace 'me.qoin.pq'
  compileSdk 35
- defaultConfig { applicationId 'me.qoin.pq08'; minSdk 26; targetSdk 35; versionCode 8; versionName '0.8-private-alpha' }
+ defaultConfig { applicationId 'me.qoin.pq09'; minSdk 26; targetSdk 35; versionCode 9; versionName '0.9-private-alpha' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  packaging { resources { excludes += ['META-INF/versions/**','META-INF/INDEX.LIST','META-INF/*.SF','META-INF/*.DSA','META-INF/*.RSA'] } }
 }
-dependencies { implementation 'org.bouncycastle:bcprov-jdk18on:1.80' }
+dependencies { implementation 'org.bouncycastle:bcprov-jdk18on:1.80'; testImplementation 'junit:junit:4.13.2' }
