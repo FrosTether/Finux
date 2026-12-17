@@ -1,5 +1,7 @@
 # Qoin-core / Frostnoise development
 
+**New development baseline:** [OMEGA-NEXT.md](OMEGA-NEXT.md). The specifications below describe historical LAB12/PQ prototypes, not the next policy candidate. Do not activate or mix these monetary/network rules.
+
 Upstream snapshot: https://github.com/wownero/wownero/commit/0447e27d8e5d69315b53d9c0d13a0adc0ac07782
 Source lives under upstream/. Original licenses retained; malformed submodule metadata normalized. This is a software fork foundation, not a live QOIN chain. Do not run the unchanged upstream daemon as QOIN or connect it to QOIN clients.
 
