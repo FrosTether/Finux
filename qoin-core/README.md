@@ -17,3 +17,6 @@ Existing Android source under pq07-android remains intact. Retain signed .qoin.m
 
 ## Monetary reference
 33,000,000 Q cap, zero premine, initial 13.3701337 Q, 300-second target, 136+8+156 seconds proposed, 68 calendar months plus one day between halvings. Tail floor 1.33701337 Q is a proposed default, not activated consensus. Subsidies stop at cap, with fees thereafter. Calendar boundaries require consensus timestamp rules and an agreed genesis. No admin minting. No real funds until independent audit and release gates.
+
+## Consolidation (PQ10)
+My.Qoin retains wallet, signed name, Drive-compatible encrypted backups, and explorer interface. Frostoise unifies the QoinWAVer studio, a verified persistent local Qclouds note archive, music playback and Frostnoise status. Headless Frostnoise is the server profile; full P2P Wownero-derived integration remains pending. Local archives and toy work are not blockchain consensus. No real rewards. Both app IDs remain isolated from older alpha installs; preserve previous keys and backups.
