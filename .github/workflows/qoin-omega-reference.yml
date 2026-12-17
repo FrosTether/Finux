@@ -1,0 +1,32 @@
+name: QOIN Omega reference checks
+on:
+  push:
+    branches: [qoin-core-wownero]
+    paths:
+      - 'qoin-core/reference/**'
+      - '.github/workflows/qoin-omega-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: qoin-core/reference
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q .
+      - run: python -m unittest discover -v
+      - run: python fork_choice.py
+      - run: python omega_cli.py status
+      - run: python omega_cli.py emission
