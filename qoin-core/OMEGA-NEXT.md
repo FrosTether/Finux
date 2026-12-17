@@ -15,10 +15,10 @@ historical prototypes. Their keys, backups and data must not be deleted.
 
 ## Policy candidate
 Use reference/omega_policy.py: zero premine, 12 decimals, 300-second target,
-27,670,116.110564327422 QOIN maximum, 13.375 initial subsidy, smooth remaining
+33,000,000.08241991 QOIN maximum, 13.375 initial subsidy, smooth remaining
 supply proportional decay and bounded 2.25 tail. Fees transfer existing coins,
 not additional issuance. Use checked 128-bit serialization and wider intermediate
-arithmetic where necessary. Old 33M and 100M specifications are not this candidate.
+arithmetic where necessary. This exact owner-specified cap supersedes earlier rounded 33M, 100M and Monero-scaled proposals.
 Do not activate node/storage payouts until objectively validated and audited.
 No owner allocation, privileged mint, ICO, or promised investment return.
 This policy still needs native monetary arithmetic and economic security review.
