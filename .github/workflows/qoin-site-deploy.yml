@@ -1,0 +1,49 @@
+name: Deploy QOIN homepage to Cloudflare Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Existing authorized Cloudflare Pages project name
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qoin-homepage-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAGES_PROJECT: ${{ inputs.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate deployment inputs and stage public homepage only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Configure Cloudflare credentials in GitHub Actions secrets first."
+            exit 1
+          fi
+          if [[ ! "$PAGES_PROJECT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::Invalid Cloudflare Pages project name."
+            exit 1
+          fi
+          test -s qoin-site/index.html
+          mkdir -p "$RUNNER_TEMP/qoin-public"
+          cp qoin-site/index.html "$RUNNER_TEMP/qoin-public/index.html"
+      - name: Deploy public homepage
+        run: npx --yes wrangler@4 pages deploy "$RUNNER_TEMP/qoin-public" --project-name="$PAGES_PROJECT" --branch=main
+      - name: Verify canonical website
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 https://qoin.finux.tech/ -o /dev/null
