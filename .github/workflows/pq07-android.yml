@@ -1,4 +1,4 @@
-name: PQ08 Android private alpha
+name: PQ09 Android private alpha
 on:
   push:
     branches: [pq07-android-private-alpha]
@@ -26,21 +26,21 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build
         working-directory: pq07-android
-        run: gradle --no-daemon :app:assembleDebug :waver:assembleDebug
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :waver:assembleDebug
       - name: Verify APK
         run: |
           APK=pq07-android/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          cp "$APK" My-Qoin-PQ08-private-alpha.apk
+          cp "$APK" My-Qoin-PQ09-private-alpha.apk
           WAVER=pq07-android/waver/build/outputs/apk/debug/waver-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$WAVER"
-          cp "$WAVER" QoinWAVer-PQ08-private-alpha.apk
-          sha256sum *-PQ08-private-alpha.apk > SHA256SUMS.txt
+          cp "$WAVER" QoinWAVer-PQ09-private-alpha.apk
+          sha256sum *-PQ09-private-alpha.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Finux-PQ08-Android
+          name: Finux-PQ09-Android
           path: |
-            My-Qoin-PQ08-private-alpha.apk
-            QoinWAVer-PQ08-private-alpha.apk
+            My-Qoin-PQ09-private-alpha.apk
+            QoinWAVer-PQ09-private-alpha.apk
             SHA256SUMS.txt
           retention-days: 14
