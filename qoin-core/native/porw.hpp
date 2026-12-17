@@ -1,3 +1,4 @@
+#pragma once
 // Experimental WNA1 PoRW reference. Not an activated consensus suite.
 #include <array>
 #include <cstdint>
