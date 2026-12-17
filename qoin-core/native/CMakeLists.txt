@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(qoin_omega_money LANGUAGES CXX)
+find_package(Boost REQUIRED)
+add_executable(qoin-omega-money omega_money.cpp)
+target_compile_features(qoin-omega-money PRIVATE cxx_std_17)
+target_include_directories(qoin-omega-money PRIVATE ${Boost_INCLUDE_DIRS})
+enable_testing()
+add_test(NAME omega-money COMMAND qoin-omega-money self-test)
