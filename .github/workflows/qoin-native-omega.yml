@@ -1,9 +1,10 @@
-name: QOIN native Omega components
+name: QOIN Omega compiled development packages
 on:
   push:
     branches: [qoin-core-wownero]
     paths:
       - 'qoin-core/native/**'
+      - 'qoin-core/reference/**'
       - '.github/workflows/qoin-native-omega.yml'
   workflow_dispatch:
 permissions:
@@ -11,13 +12,24 @@ permissions:
 jobs:
   money:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y libboost-dev
-      - run: cmake -S qoin-core/native -B build/qoin-native -DCMAKE_BUILD_TYPE=Release
+      - run: sudo apt-get update && sudo apt-get install -y libboost-dev build-essential cmake perl curl
+      - name: Build checksum-pinned OpenSSL 3.5.10 LTS
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/openssl.tar.gz" https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  $RUNNER_TEMP/openssl.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/openssl.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/openssl-3.5.10"
+          ./Configure --prefix="$RUNNER_TEMP/openssl-install" --libdir=lib no-shared no-tests
+          make -j2
+          make install_sw
+      - name: Compile native QOIN components (PQ required)
+        run: cmake -S qoin-core/native -B build/qoin-native -DCMAKE_BUILD_TYPE=Release -DQOIN_REQUIRE_PQ=ON -DOPENSSL_ROOT_DIR="$RUNNER_TEMP/openssl-install" -DOPENSSL_USE_STATIC_LIBS=TRUE
       - run: cmake --build build/qoin-native --parallel 2
       - run: ctest --test-dir build/qoin-native --output-on-failure
       - run: |
@@ -30,6 +42,32 @@ jobs:
               assert int(subprocess.check_output([str(binary),'reward',str(n)])) == p.reward(n), n
           print('PASS: C++/Python subsidy parity')
           PY
+      - name: Run reference tests
+        run: cd qoin-core/reference && python3 -m unittest discover -v
+      - name: Package compiled development binaries
+        run: |
+          set -euo pipefail
+          root=dist/finux-qoin-omega-linux-x86_64
+          mkdir -p "$root/bin" "$root/reference" "$root/source"
+          install -m755 build/qoin-native/qoin-omega-money build/qoin-native/qoin-omega-pq-probe "$root/bin/"
+          cp qoin-core/reference/omega_*.py "$root/reference/"
+          cp qoin-core/native/*.cpp qoin-core/native/*.hpp qoin-core/native/CMakeLists.txt "$root/source/"
+          cp qoin-core/native/README.md "$root/README.md"
+          cp "$RUNNER_TEMP/openssl-3.5.10/LICENSE.txt" "$root/OPENSSL-LICENSE.txt"
+          printf '%s\n' 'OMEGA DEVELOPMENT ONLY — NO FUNDS, NO NODE, NO PRODUCTION WALLET' "$GITHUB_SHA" > "$root/BUILD.txt"
+          "$root/bin/qoin-omega-money" self-test
+          "$root/bin/qoin-omega-pq-probe"
+          (cd "$root" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          tar -C dist -czf dist/finux-qoin-omega-linux-x86_64.tar.gz finux-qoin-omega-linux-x86_64
+          (cd dist && sha256sum finux-qoin-omega-linux-x86_64.tar.gz > finux-qoin-omega-linux-x86_64.tar.gz.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Finux-Qoin-Omega-Linux-x86_64-DEVELOPMENT
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
   upstream-compile:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
