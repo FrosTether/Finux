@@ -6,6 +6,7 @@ import java.util.*;
 public final class Desktop {
  public static void main(String[] args)throws Exception{
   if(args.length>0){
+   if(args[0].equals("rotate-peer")||args[0].equals("repin-peer")){Rotation.main(args);return;}
    if(args[0].equals("serve")||args[0].equals("verify-chain")){if(args[0].equals("verify-chain"))args[0]="verify";Peer.main(args);}
    else if(args[0].equals("registry"))Frostnoise.main(Arrays.copyOfRange(args,1,args.length));
    else Headless.main(args);

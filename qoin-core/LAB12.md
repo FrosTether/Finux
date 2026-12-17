@@ -24,7 +24,8 @@ Run these Linux commands in a private test directory. Keep node directories sepa
 
 In another terminal in the same working directory, start the replica.
 
-    frostoise-lab serve B 18771 18770 A/peer.pub
+    cp A/peer.pub B/source.pin
+    frostoise-lab serve B 18771 18770 B/source.pin
 
 The source loads history on startup. Stop it before replacing its history with a verified extension. The replica pulls every three seconds, checks the node signature and replays the proposed chain before atomic replacement. Pin the source's peer.pub through an independently authenticated channel. Protect peer.key with operating system permissions. It is a plaintext server identity with no spending authority. The test registry remains independent and runs with 'frostoise-lab registry registry-data' on 127.0.0.1 port 8789. Never publish these listeners. No public DNS changes are required. The TLS regression script uses a temporary test certificate and separate test trust store.
 
@@ -46,3 +47,17 @@ From repository root set TOOLS to an absolute directory with ecj-3.37.0.jar, bcp
     bash qoin-core/lab12/package.sh
 
 The sync regression takes over five minutes. It creates temporary keys, makes a signed name claim and payment, checks replay, runs two loopback nodes, checks the peer pin and tests restart. The temporary keys are discarded. Never use this build for real funds.
+
+## Operator-controlled peer rotation
+Stop both processes first. Preserve the original node directory securely and keep a separate trusted copy of the public pin on B. For a planned rotation, run the first command on A. Verify its printed SHA3-512 fingerprint through an independent trusted channel. Transfer only the public transition.bin to B. Replace EXPECTED_HEX with the independently checked fingerprint.
+
+    frostoise-lab rotate-peer A NewA
+    frostoise-lab repin-peer B/source.pin NewA/transition.bin EXPECTED_HEX
+    frostoise-lab serve NewA 18770
+    frostoise-lab serve B 18771 18770 B/source.pin
+
+The last two commands run in separate terminals. The new directory receives a fresh peer signing key and a verified copy of history. This operation does not migrate the separate name registry. The old and new identities sign different purposes over the same ordered key pair. The receiving command verifies both signatures and the expected fingerprint against its current pin. It refuses replays against the updated pin. Local backup rollback remains possible. Keep the retired node offline and protect its old data. This procedure assumes trusted machines and an authenticated out-of-band fingerprint. For suspected compromise, suspend replication and re-establish trust independently. Wallet credentials are unaffected.
+
+After building the desktop package, test rotation with the supplied disposable history.
+
+    bash qoin-core/frostnoise/check-rotation.sh example.fqc
