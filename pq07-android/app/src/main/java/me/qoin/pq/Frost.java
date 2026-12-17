@@ -48,5 +48,22 @@ public final class Frost {
   return Spend.join(body,signature(miner,NOTE,body));
  }
  public static byte[] work(byte[] r,byte[] miner,long nonce){return shake(Spend.join(NOTE,r,Spend.hash(512,miner),ByteBuffer.allocate(8).putLong(nonce).array()),32);}
+ public static final int NOTE_BYTES=64+40+64+8+Spend.SIGNATURE_BYTES;
+ /** Historical note verification uses an explicit observation time; local test notes are not blocks. */
+ public static boolean verifyNote(byte[] credential,byte[] note,long observed){
+  try{
+   if(credential.length!=CRED_BYTES||note.length!=NOTE_BYTES)return false;
+   byte[] miner=Arrays.copyOfRange(credential,Spend.PUBLIC_BYTES,2*Spend.PUBLIC_BYTES);
+   if(!authorized(credential,miner,observed)||!MessageDigest.isEqual(Arrays.copyOf(note,64),Spend.hash(512,credential)))return false;
+   byte[] body=Arrays.copyOf(note,NOTE_BYTES-Spend.SIGNATURE_BYTES);
+   if(!verify(miner,NOTE,body,Arrays.copyOfRange(note,body.length,note.length)))return false;
+   byte[] r=Arrays.copyOfRange(note,64,104);long nonce=ByteBuffer.wrap(note,168,8).getLong();
+   if(nonce<0||nonce>=2000000)return false;
+   byte[] w=work(r,miner,nonce);if(w[0]!=0||w[1]!=0)return false;
+   org.bouncycastle.crypto.digests.SHA3Digest d=new org.bouncycastle.crypto.digests.SHA3Digest(512);
+   for(int i=0;i<2496000;i+=16384){byte[] b=pcmChunk(r,i,Math.min(16384,2496000-i));d.update(b,0,b.length);}
+   byte[] h=new byte[64];d.doFinal(h,0);return MessageDigest.isEqual(h,Arrays.copyOfRange(note,104,168));
+  }catch(Exception e){return false;}
+ }
  private Frost(){}
 }
