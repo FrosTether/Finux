@@ -1,0 +1,14 @@
+[submodule "qoin-core/upstream/external/rapidjson"]
+	path = qoin-core/upstream/external/rapidjson
+	url = https://github.com/Tencent/rapidjson.git
+[submodule "qoin-core/upstream/external/trezor-common"]
+	path = qoin-core/upstream/external/trezor-common
+	url = https://github.com/trezor/trezor-common.git
+[submodule "qoin-core/upstream/external/supercop"]
+	path = qoin-core/upstream/external/supercop
+	url = https://github.com/monero-project/supercop.git
+	branch = monero
+[submodule "qoin-core/upstream/external/randomwow"]
+	path = qoin-core/upstream/external/randomwow
+	url = https://github.com/wownero/RandomWOW.git
+	branch = 1.2.1-wow
