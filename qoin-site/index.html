@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finux QOIN — Fungible Sound. Infinite Mixtape. Finite Money.</title>
+<meta name="description" content="Listen to the sound of a QOIN test block, inspect the LAB12 ledger and try My.Qoin and Frostoise."><link rel="canonical" href="https://qoin.finux.tech/"><link rel="icon" href="q.svg"><link rel="stylesheet" href="site.css"><link rel="preload" as="font" href="space.ttf" type="font/ttf" crossorigin></head>
+<body><header><div class="wrap"><a class="logo" href="#home"><img src="q.svg" width="38" height="38" alt="">FINUX <strong>QOIN</strong></a>
+<nav id="links"><a href="#ecosystem">Ecosystem</a><a href="#protocol">Protocol</a><a href="#explorer">Explorer</a><a href="#security">Security</a></nav>
+<a class="btn head" href="#downloads"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Downloads</a><button id="menu" aria-expanded="false" aria-controls="links" aria-label="Menu">☰</button></div></header>
+<main id="home"><div class="stage">
+<div class="wrap hero">
+<div class="copy"><div class="eyebrow"><em></em> LAB12 &nbsp; / &nbsp; PRIVATE ALPHA</div>
+<h1>Fungible Sound.<br>Infinite Mixtape.<br><span>Finite Money.</span></h1>
+<p>Finux QOIN pairs digital money with reproducible audio. Hear a test block, verify its history, and try a wallet built around post-quantum signatures.</p>
+<div class="actions"><a class="btn primary" href="#downloads">Get LAB12</a><a class="btn" href="#protocol">Explore protocol</a></div></div>
+<div class="art" aria-hidden="true"><canvas id="waves"></canvas><div class="vinyl"><canvas id="record" width="1300" height="1300"></canvas><div class="coin"><img src="q.svg" alt=""></div></div></div></div>
+<div class="wrap player" id="player">
+<button id="play" aria-label="Play note"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3 21 12 6 21Z"/></svg></button>
+<div class="tune"><small id="note">BLOCK #2 • LAB12</small>
+<label><select id="tone" aria-label="Note frequency"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></label></div>
+<div class="track"><canvas id="bars"></canvas><input aria-label="Seek note" id="seek" type="range" min="0" max="156" step=".1" value="0"></div>
+<div class="stamp"><output id="time">0:00</output> / 2:36</div>
+<div class="volume"><button id="mute" aria-label="Mute audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button><input id="gain" type="range" min="0" max="100" value="25" aria-label="Volume"></div></div>
+</div>
+<section class="wrap" id="ecosystem">
+<div class="eyebrow">ECOSYSTEM</div><h2>Two apps. One ledger.</h2>
+<div class="duo">
+<article><div class="mock wallet"><div class="screen"><small>MY.QOIN &nbsp; / &nbsp; LAB12</small><b>artist.qoin.me</b><div class="chip">SIGNED NAME</div><div class="keys"></div></div></div>
+<h3>My.Qoin</h3><p>Create a test identity, back up an encrypted vault and sign a public payment. Import a verified history to check your test balance.</p><a href="#downloads">Get the wallet</a></article>
+<article><div class="mock studio"><canvas id="visual"></canvas><small>FROSTOISE &nbsp; / &nbsp; 156 SEC</small></div>
+<h3>Frostoise</h3><p>Turn a signed production credential into an audio block on Android. Verify the resulting file on desktop or run a local Frostnoise replica.</p><a href="#downloads">Get Frostoise</a></article></div>
+</section>
+<section id="protocol" class="wrap"><div class="eyebrow">PROTOCOL</div><h2>Inside a five-minute block</h2>
+<div class="split"><div><p>The proposed timeline gives the final 156 seconds to a stereo note. LAB12 checks a minimum timestamp gap and reconstructs the samples from a 40-byte recipe. You can verify the block in silence.</p><div class="timing"><div>Tape A<br>136s</div><i title="8-second bridge"></i><div>Tape B<br>156s</div></div><small>8-SECOND BRIDGE BETWEEN TAPES</small></div>
+<dl><dt>Supply cap</dt><dd>33,000,000 Q</dd><dt>Premine</dt><dd>0 Q</dd><dt>Initial subsidy</dt><dd>13.3701337 Q</dd><dt>Halving interval</dt><dd>68 months + 1 day</dd><dt>Miner share</dt><dd>90%</dd><dt>Storage reserve</dt><dd>10% locked</dd></dl></div>
+</section>
+<section class="wrap" id="explorer"><div class="eyebrow">QCLOUDS EXPLORER</div><h2>Replay the two-block test</h2><p>Inspect the saved LAB12 run. These entries come from a test archive recorded on one machine. Choose a block to hear its note.</p>
+<div class="ledger"><div class="row label"><span>Block</span><span>Event</span><span>Subsidy</span><span>Audio</span></div>
+<div class="row"><b>#2</b><span>1.25 Q transfer</span><span>13.3701337 Q</span><button data-hz="741">▷ 741 Hz</button></div>
+<div class="row"><b>#1</b><span>artist.qoin.me claim</span><span>13.3701337 Q</span><button data-hz="963">▷ 963 Hz</button></div></div>
+<p><a download href="lab/example.fqc">Download the test archive</a> and open it in Frostoise to verify both blocks independently. Use a fresh lab history to avoid a conflict with your own chain.</p></section>
+<section id="downloads" class="wrap"><div class="eyebrow">DOWNLOADS</div><h2>Try LAB12</h2>
+<p>Use disposable test identities only. These builds have no real monetary value. Keep previous wallets installed. The Android packages are test-signed and still need physical device testing.</p>
+<div class="tabs" role="group" aria-label="Platform"><button aria-pressed="true">Android</button><button aria-pressed="false">Linux</button><button aria-pressed="false">Windows</button><button aria-pressed="false">Source</button></div>
+<div id="files" aria-live="polite"></div>
+<div class="refs"><a href="lab/LAB12.md" download>Setup guide</a><a href="lab/SHA256SUMS.txt" download>SHA-256 checksums</a><a href="#check">Check a download</a></div>
+<details id="check"><summary>Verify a file in your browser</summary><p>Compare a LAB12 download with this release manifest. Your file stays on your device. A match confirms file integrity only.</p><input type="file" id="verify"><output id="checked" aria-live="polite"></output></details>
+</section>
+<section class="wrap" id="security"><div class="eyebrow">SECURITY & FAQ</div><h2>What the alpha proves</h2>
+<details open><summary>Is QOIN quantum-proof?</summary><p>No. My.Qoin uses <a href="https://csrc.nist.gov/pubs/fips/204/final">ML-DSA-87</a> to authorize lab orders. Replicas create a fresh <a href="https://csrc.nist.gov/pubs/fips/203/final">ML-KEM-1024</a> key pair for each pull. Peer signing keys can rotate with an independently verified fingerprint. Spending keys still need protection. The system has not been independently audited.</p></details>
+<details><summary>Are transactions private?</summary><p>LAB12 transfers, balances and name claims are public within the test history. Graysend private payments and WavZ audit credentials remain in development. Name claims are unique only within a given history.</p></details>
+<details><summary>Can I earn QOIN by listening?</summary><p>No. The player reconstructs stereo tones locally. Test blocks require signed data and a small computational work check. Playback and device temperature alone cannot establish proof of work.</p></details>
+<details><summary>How does QOIN relate to Wownero?</summary><p>Qoin-core includes the Wownero source and adapts its work threshold check. LAB12 uses an isolated ledger with a 64-block test limit. Independent network consensus, fork resolution, storage rewards and production mining remain open work.</p></details>
+<details><summary>How do I run my first test?</summary><p>Install both Android apps. Create a disposable My.Qoin identity and a separate Frostoise miner key. Copy the miner public key into My.Qoin Tools and authorize it. Paste the credential into Frostoise, produce a block, then export the .fqc file and import it in My.Qoin under Qclouds.</p></details></section>
+</main>
+<footer><div class="wrap"><a class="logo" href="#home"><img src="q.svg" width="32" height="32" alt="">FINUX <strong>QOIN</strong></a><small>LAB12 · TEST USE ONLY</small><a href="https://finux.tech/">Finux</a></div></footer>
+<script src="site.js"></script></body></html>
