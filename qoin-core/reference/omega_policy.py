@@ -1,6 +1,6 @@
 """Next QOIN policy candidate, isolated from LAB12 and upstream consensus."""
 ATOMS = 10**12
-CAP = ((1 << 64) - 1) * 3 // 2
+CAP = 33_000_000_082_419_910_000  # exact owner-specified cap, 12 decimals
 INITIAL = 13_375_000_000_000
 TAIL = 2_250_000_000_000
 BLOCK_SECONDS = 300
