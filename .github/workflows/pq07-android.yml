@@ -1,7 +1,7 @@
-name: PQ09 Android private alpha
+name: Frostoise PQ10 native Android
 on:
   push:
-    branches: [pq07-android-private-alpha]
+    branches: [qoin-core-wownero]
     paths: [pq07-android/BUILD_READY, .github/workflows/pq07-android.yml]
   workflow_dispatch:
 permissions:
@@ -34,13 +34,13 @@ jobs:
           cp "$APK" My-Qoin-PQ09-private-alpha.apk
           WAVER=pq07-android/waver/build/outputs/apk/debug/waver-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$WAVER"
-          cp "$WAVER" QoinWAVer-PQ09-private-alpha.apk
-          sha256sum *-PQ09-private-alpha.apk > SHA256SUMS.txt
+          cp "$WAVER" Frostoise-PQ10-private-alpha.apk
+          sha256sum My-Qoin-PQ09-private-alpha.apk Frostoise-PQ10-private-alpha.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Finux-PQ09-Android
+          name: Finux-Frostoise-PQ10
           path: |
             My-Qoin-PQ09-private-alpha.apk
-            QoinWAVer-PQ09-private-alpha.apk
+            Frostoise-PQ10-private-alpha.apk
             SHA256SUMS.txt
           retention-days: 14
