@@ -1,0 +1,50 @@
+name: Import pinned Wownero foundation
+on:
+  push:
+    branches: [qoin-core-wownero]
+    paths: [.github/workflows/qoin-upstream-import.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: qoin-core-wownero
+          fetch-depth: 1
+      - name: Import upstream source without touching existing apps
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin=0447e27d8e5d69315b53d9c0d13a0adc0ac07782
+          prefix=qoin-core/upstream
+          if git ls-files "$prefix" | grep -q .; then
+            echo "Upstream already imported; refusing to overwrite."
+            exit 1
+          fi
+          git fetch --depth=1 https://github.com/wownero/wownero.git "$pin"
+          test "$(git rev-parse FETCH_HEAD)" = "$pin"
+          git read-tree --prefix="$prefix/" -u "$pin"
+          git show "$pin:.gitmodules" > /tmp/qoin-upstream.gitmodules
+          python3 - <<'PY'
+          import configparser, pathlib, subprocess
+          cfg=configparser.ConfigParser()
+          cfg.read('/tmp/qoin-upstream.gitmodules')
+          for section in cfg.sections():
+              path=cfg[section]['path']
+              dest='qoin-core/upstream/'+path
+              key='submodule.'+dest
+              for field,value in cfg[section].items():
+                  if field=='path': value=dest
+                  subprocess.run(['git','config','-f','.gitmodules',key+'.'+field,value],check=True)
+          PY
+          git add .gitmodules
+          git config user.name "Finux upstream import"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import Wownero foundation at $pin (retain upstream licensing)"
+          git push origin HEAD:refs/heads/qoin-core-wownero
+          git ls-files "$prefix" | wc -l
+          git rev-parse HEAD
