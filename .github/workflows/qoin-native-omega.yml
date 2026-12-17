@@ -1,0 +1,48 @@
+name: QOIN native Omega components
+on:
+  push:
+    branches: [qoin-core-wownero]
+    paths:
+      - 'qoin-core/native/**'
+      - '.github/workflows/qoin-native-omega.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  money:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libboost-dev
+      - run: cmake -S qoin-core/native -B build/qoin-native -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/qoin-native --parallel 2
+      - run: ctest --test-dir build/qoin-native --output-on-failure
+      - run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, sys
+          sys.path.insert(0, 'qoin-core/reference')
+          import omega_policy as p
+          binary = pathlib.Path('build/qoin-native/qoin-omega-money').resolve()
+          for n in [0,1,2**64-1,2**64,p.CAP//2,p.CAP-1,p.CAP]+[p.CAP*i//100 for i in range(101)]:
+              assert int(subprocess.check_output([str(binary),'reward',str(n)])) == p.reward(n), n
+          print('PASS: C++/Python subsidy parity')
+          PY
+  upstream-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Install upstream build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libssl-dev libzmq3-dev libunbound-dev libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev protobuf-compiler libudev-dev libboost-all-dev python3 ccache
+      - name: Compile imported Wownero baseline (do not run or publish)
+        run: |
+          cmake -S qoin-core/upstream -B build/upstream -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+          cmake --build build/upstream --parallel 2
