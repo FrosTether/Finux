@@ -27,5 +27,11 @@ public final class Identity {
   MLDSASigner s=new MLDSASigner();s.init(false,new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_87,pk));s.update(DOMAIN,0,DOMAIN.length);s.update(raw,0,raw.length-sig.length);if(!s.verifySignature(sig))throw new SecurityException("Invalid backup signature");
   return new Identity(h,pk,v);
  }
+ public static byte[] claim(String name,MLDSAPrivateKeyParameters k)throws Exception{
+  byte[] h=canonical(name).getBytes(StandardCharsets.US_ASCII);
+  byte[] body=Spend.join("QOINREG1".getBytes(StandardCharsets.US_ASCII),new byte[]{(byte)h.length},h,k.getPublicKey());
+  byte[] domain="FINUX/QCLOUDS/REGISTRY/TESTNET/V1\0".getBytes(StandardCharsets.US_ASCII);
+  MLDSASigner s=new MLDSASigner();s.init(true,new ParametersWithRandom(k,new java.security.SecureRandom()));s.update(domain,0,domain.length);s.update(body,0,body.length);return Spend.join(body,s.generateSignature());
+ }
  public MLDSAPrivateKeyParameters unlock(char[] pass)throws Exception{MLDSAPrivateKeyParameters k=Spend.open(vault,pass);if(!java.security.MessageDigest.isEqual(k.getPublicKey(),publicKey))throw new SecurityException("Key mismatch");return k;}
 }
