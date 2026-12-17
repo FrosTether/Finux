@@ -28,20 +28,23 @@ jobs:
           git fetch --depth=1 https://github.com/wownero/wownero.git "$pin"
           test "$(git rev-parse FETCH_HEAD)" = "$pin"
           git read-tree --prefix="$prefix/" -u "$pin"
-          git show "$pin:.gitmodules" > /tmp/qoin-upstream.gitmodules
           python3 - <<'PY'
-          import configparser, pathlib, subprocess
-          cfg=configparser.ConfigParser()
-          cfg.read('/tmp/qoin-upstream.gitmodules')
-          for section in cfg.sections():
-              path=cfg[section]['path']
-              dest='qoin-core/upstream/'+path
-              key='submodule.'+dest
-              for field,value in cfg[section].items():
-                  if field=='path': value=dest
-                  subprocess.run(['git','config','-f','.gitmodules',key+'.'+field,value],check=True)
+          import pathlib, subprocess
+          modules = [
+              ('external/rapidjson','https://github.com/Tencent/rapidjson.git',None),
+              ('external/trezor-common','https://github.com/trezor/trezor-common.git',None),
+              ('external/supercop','https://github.com/monero-project/supercop.git','monero'),
+              ('external/randomwow','https://github.com/wownero/RandomWOW.git','1.2.1-wow'),
+          ]
+          prefix='qoin-core/upstream/'
+          nested=pathlib.Path(prefix+'.gitmodules')
+          nested.write_text('')
+          for path,url,branch in modules:
+              for file,dest in [('.gitmodules',prefix+path),(str(nested),path)]:
+                  for field,value in [('path',dest),('url',url)]+([('branch',branch)] if branch else []):
+                      subprocess.run(['git','config','-f',file,'submodule.'+dest+'.'+field,value],check=True)
           PY
-          git add .gitmodules
+          git add .gitmodules "$prefix/.gitmodules"
           git config user.name "Finux upstream import"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Import Wownero foundation at $pin (retain upstream licensing)"
