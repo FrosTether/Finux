@@ -1,0 +1,25 @@
+name: Android demo APKs
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - android-demo/**
+      - .github/workflows/android-demo-apks.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: bash android-demo/build-apks.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Finux-Android-demo-APKs
+          path: out/*.apk
+          if-no-files-found: error
