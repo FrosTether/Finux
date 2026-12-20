@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virgo governor</title>
+<style>
+:root{--bg:#0b0d14;--panel:#141824;--line:#232a3b;--text:#e6f2ff;--muted:#8aa0bd;--ice:#7fd8ff;--ok:#5fe3a1;--warn:#ffc35c;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif;padding:16px;max-width:960px;margin:auto}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.v{font-size:22px;font-weight:600;margin-top:2px}
+.steps{display:flex;gap:6px;margin-top:8px}.st{flex:1;background:#1c2232;border-radius:6px;padding:6px;text-align:center;font-size:12px;color:var(--muted)}
+.st.on{background:var(--ice);color:#04121c;font-weight:600}.st.cap{outline:1px dashed var(--warn)}
+canvas{width:100%;height:160px;display:block}section{margin-top:12px}
+pre{white-space:pre-wrap;font-size:12px;color:var(--muted);margin:0;max-height:220px;overflow:auto}
+textarea{width:100%;background:#0f131d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+button{background:var(--ice);color:#04121c;border:0;border-radius:8px;padding:8px 14px;font-weight:600;margin-top:8px}
+#ans{white-space:pre-wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>♍ Virgo governor</h1>
+<p class="sub" id="sub">Connecting…</p>
+<div class="grid">
+  <div class="card"><div class="k">State</div><div class="v" id="state">–</div></div>
+  <div class="card"><div class="k">CPU quota</div><div class="v" id="quota">–</div></div>
+  <div class="card"><div class="k">Virgo CPU</div><div class="v" id="llm">–</div></div>
+  <div class="card"><div class="k">Whole VPS</div><div class="v" id="sys">–</div></div>
+  <div class="card"><div class="k">Free memory</div><div class="v" id="mem">–</div></div>
+  <div class="card"><div class="k">Served / refused</div><div class="v" id="served">–</div></div>
+</div>
+<section class="card"><div class="k">Steps (blue = now, dashed = host ceiling)</div><div class="steps" id="steps"></div></section>
+<section class="card"><div class="k">Last 2 minutes: quota (blue), Virgo CPU (green), VPS load % (amber)</div><canvas id="chart" width="900" height="160"></canvas></section>
+<section class="card"><div class="k">Ask Virgo</div><textarea id="q" rows="2">Say hi in one sentence.</textarea><button id="go">Send</button><div id="ans"></div></section>
+<section class="card"><div class="k">Governor log</div><pre id="log"></pre></section>
+<script>
+const $=id=>document.getElementById(id);
+function draw(h,cores){const c=$("chart"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);if(h.length<2)return;
+ const top=cores*100,W=c.width,H=c.height;const line=(key,col,scale)=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();
+ h.forEach((p,i)=>{const px=i/(h.length-1)*W,py=H-(p[key]*scale/top)*H;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()};
+ line("quota","#7fd8ff",1);line("llm","#5fe3a1",1);line("sys","#ffc35c",cores);}
+async function tick(){try{const s=await (await fetch("/governor/status")).json();
+ $("sub").textContent=`${s.tier} tier · ${s.cores} cores · ${s.total_mb} MB${s.dry_run?" · dry run":""}`;
+ $("state").textContent=s.state;$("quota").textContent=s.current.quota+"%";$("llm").textContent=s.llm_load+"%";
+ $("sys").textContent=s.sys_load+"%";$("mem").textContent=s.free_mb+" MB";$("served").textContent=s.served+" / "+s.refused;
+ $("steps").innerHTML=s.steps.map((t,i)=>`<div class="st ${i==s.step?"on":""} ${i==s.ceiling?"cap":""}">${t.quota}%<br>${t.slots}× · ${t.max_tokens}t</div>`).join("");
+ $("log").textContent=s.events.slice().reverse().join("\n");draw(s.history,s.cores);
+}catch(e){$("sub").textContent="Governor not reachable";}}
+$("go").onclick=async()=>{$("ans").textContent="Thinking…";try{const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({messages:[{role:"user",content:$("q").value}]})});const j=await r.json();
+ $("ans").textContent=j.choices?j.choices[0].message.content:(j.error||JSON.stringify(j));}catch(e){$("ans").textContent="Request failed";}};
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
