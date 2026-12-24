@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food processing · Finux.tech</title>
+  <meta name="description" content="FINP Cook food processing journal for inventory, waste, and temperature checks.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">FINUX<span>.TECH</span></a>
+    <nav aria-label="Main">
+      <a href="/food/" aria-current="page">Food processing</a>
+      <a href="/liberty/">AI liberty</a>
+      <a href="/frostqoin/">FrostQoin</a>
+      <a href="/gta/">GTA</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">FINP Cook · food processing</p>
+    <h1>Record the kitchen.</h1>
+    <p class="lede">This page is a local food-processing journal based on FINP Cook. It records inventory counts, waste, and temperature checks. Temperature checks use the same common FDA Food Code limits published on FINP Cook: cold holding, freezer, hot holding, cooking poultry, ground meat, and whole cuts or fish. Your local code wins. This journal does not certify food safety.</p>
+    <p class="note">Records stay in this browser. Nothing is uploaded. The hosted FINP Cook journal is already at <a href="https://dea.finux.tech/">dea.finux.tech</a>. That hosted page says it has no connected sensors or blockchain rewards. This copy does not call its AI or Stripe button.</p>
+
+    <section class="card">
+      <h2>New record</h2>
+      <form id="record-form">
+        <label for="kind">Record type</label>
+        <select id="kind" name="kind">
+          <option>Inventory count</option>
+          <option>Waste</option>
+          <option selected>Temperature check</option>
+        </select>
+        <label for="item">Item or equipment</label>
+        <input id="item" name="item" required maxlength="80" placeholder="Walk-in, poultry tray, fryer oil">
+        <label for="value">Measured value</label>
+        <input id="value" name="value" required maxlength="40" placeholder="165">
+        <label for="unit">Unit</label>
+        <input id="unit" name="unit" maxlength="20" value="°F">
+        <label for="check">Safety check</label>
+        <select id="check" name="check">
+          <option value="none">Other · no automatic check</option>
+          <option value="cold">Cold holding · 41°F / 5°C or below</option>
+          <option value="freezer">Freezer · 0°F / -18°C or below</option>
+          <option value="hot">Hot holding · 135°F / 57°C or above</option>
+          <option value="poultry" selected>Cooking poultry · 165°F / 74°C or above</option>
+          <option value="ground">Cooking ground meat · 155°F / 68°C or above</option>
+          <option value="cuts">Cooking whole cuts, fish · 145°F / 63°C or above</option>
+        </select>
+        <label for="notes">Notes or corrective action</label>
+        <textarea id="notes" name="notes" maxlength="400"></textarea>
+        <p class="row">
+          <button class="primary" type="submit">Save record</button>
+          <button class="ghost" type="button" id="export">Export CSV</button>
+        </p>
+        <p class="small" id="status" role="status"></p>
+      </form>
+    </section>
+
+    <section>
+      <h2>Records on this device</h2>
+      <p class="small" id="counts"></p>
+      <div id="list"></div>
+    </section>
+
+    <section class="card">
+      <h2>What this service is</h2>
+      <p>FINP is described as a restaurant operating system: waste logging, temperature monitoring, and manager review. FINP Cook is the later journal with Frozen Intelligence. Track’s End ticket timer, on the <code>trackend-cook</code> branch, is a separate kitchen dispatcher for printed tickets. It is not included here because that branch needs an Anthropic key on a Worker.</p>
+      <p>Still missing for a real hosted service: a server that keeps records across devices, sensor connections, the Frozen Intelligence model, and any payment setup. No price is listed on this page.</p>
+    </section>
+  </main>
+  <footer><p><a href="/">Back to finux.tech</a></p></footer>
+  <script src="/assets/food.js"></script>
+</body>
+</html>
