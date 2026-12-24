@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FrostQoin · Finux.tech</title>
+  <meta name="description" content="FrostQoin facts from the frost-qore white paper and the Wownero fork notes.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">FINUX<span>.TECH</span></a>
+    <nav aria-label="Main">
+      <a href="/food/">Food processing</a>
+      <a href="/liberty/">AI liberty</a>
+      <a href="/frostqoin/" aria-current="page">FrostQoin</a>
+      <a href="/gta/">GTA</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Experimental · no real funds</p>
+    <h1>FrostQoin</h1>
+    <p class="lede">FrostQoin calls each block a track. The public white paper says a miner and a listener can turn the same candidate data into the same five minutes of stereo audio. RandomX supplies proof of work. The reference software is experimental, production activation is disabled, and the examples carry no monetary value.</p>
+
+    <section class="grid">
+      <article class="card"><p class="small">First subsidy · white paper</p><h3>13.37013370 QOIN</h3><p>One QOIN equals 100,000,000 atoms. Height zero follows the ordinary subsidy rule. The paper says there is no premine.</p></article>
+      <article class="card"><p class="small">Scheduled issuance · white paper</p><h3>33,000,000.08241991 QOIN</h3><p>Fees redistribute existing atoms. Coinbase maturity is 60 blocks.</p></article>
+      <article class="card"><p class="small">Track length</p><h3>300 seconds</h3><p>48,000 frames a second, stereo, 16-bit. The Sound Lab on the current public finux.tech plays an illustration. Exporting a WAV does not mine a block.</p></article>
+    </section>
+
+    <section class="card">
+      <h2>Wownero fork</h2>
+      <p>Branch <code>qoin-core-wownero</code> vendors Wownero commit <code>0447e27d8e5d69315b53d9c0d13a0adc0ac07782</code> under <code>qoin-core/upstream</code>. Its README says this is a software fork foundation, not a live QOIN chain, and that the unchanged upstream daemon must not be run as QOIN.</p>
+      <p><a href="https://github.com/FrosTether/frost-wownero">frost-wownero</a> is a public concept README only. <a href="https://github.com/FrosTether/FrostX">FrostX</a> describes a possible Wownero privacy merge and says there is no production code yet. The chain software named in current FrostQoin docs is <a href="https://github.com/FrosTether/frost-qore">frost-qore</a>.</p>
+      <p class="note">The older portal on this branch used a different Qnero design target of 100M QOIN. This page follows the frost-qore white paper figures instead. Neither figure is a live mainnet balance.</p>
+    </section>
+
+    <section class="card">
+      <h2>Listen to a local illustration</h2>
+      <p>This player makes a short stereo tone in the browser. It is not a FrostQoin block, not proof of work, and not a wallet.</p>
+      <p class="row">
+        <button class="primary" type="button" id="play">Play illustration</button>
+        <button class="ghost" type="button" id="stop">Stop</button>
+      </p>
+      <p class="small" id="audio-status" role="status">Audio off. Start at low volume.</p>
+    </section>
+
+    <section class="card">
+      <h2>Node, wallet, explorer</h2>
+      <p>frost-qore documents a local node, FrostWeaver miner, Qoin.me wallet, and IceLynx observer. The suite map says mainnet is not launched, and a public IceLynx site at see.finux.tech was not installed by that repo’s deploy workflow.</p>
+      <p><a href="https://see.finux.tech/">see.finux.tech</a> currently serves an IceLynx page labeled “SIMULATED NETWORK” and “No actual mining, rewards, wallet keys or validated blocks.” <code>/api/chain</code> on that host returned the same HTML page, not a chain JSON document.</p>
+      <p>The earlier branch portal is at <a href="/qoin-portal.html">qoin-portal.html</a>. White paper: <a href="https://finux.tech/projects/whitepaper">finux.tech/projects/whitepaper</a>.</p>
+      <p>Still missing for real hosting: an audited mainnet, a public node, a verified explorer feed, and wallet downloads that this site can safely publish. Never enter a seed or private key here.</p>
+    </section>
+  </main>
+  <footer><p><a href="/">Back to finux.tech</a></p></footer>
+  <script src="/assets/frostqoin.js"></script>
+</body>
+</html>

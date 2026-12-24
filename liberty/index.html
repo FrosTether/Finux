@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI liberty · Finux.tech</title>
+  <meta name="description" content="LibreTY, the Finux AI liberty workspace.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">FINUX<span>.TECH</span></a>
+    <nav aria-label="Main">
+      <a href="/food/">Food processing</a>
+      <a href="/liberty/" aria-current="page">AI liberty</a>
+      <a href="/frostqoin/">FrostQoin</a>
+      <a href="/gta/">GTA</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">LibreTY · Liberty</p>
+    <h1>AI liberty</h1>
+    <p class="lede">The AI liberty service in the owner’s repos is LibreTY. Its deploy notes call the same app Liberty. LibreTY puts GPT, Claude, Grok, Gemini, and Muse in one conversation, with cross-review, team rooms, and paste mode. People sign in with an fOTR sound key. The server stores public keys only.</p>
+    <p>The live workspace answered at <a href="https://libregpt.finux.tech/">libregpt.finux.tech</a> and <a href="https://build.finux.tech/">build.finux.tech</a> when this page was built. <a href="https://frozengpt.finux.tech/">frozengpt.finux.tech</a> returned the LibreTY app shell with HTTP 404 on <code>/</code>, and HTTP 200 on <code>/chat</code>. This site does not hold provider keys, so it cannot send your question to those models.</p>
+
+    <section class="card">
+      <h2>Local demo</h2>
+      <p>Type a question and pick the models you would ask. The demo keeps the question in this browser and shows what LibreTY is documented to do. It does not call GPT, Claude, Grok, Gemini, or Muse, and it does not invent their answers.</p>
+      <form id="ask-form">
+        <label for="question">Question</label>
+        <textarea id="question" required maxlength="2000" placeholder="What can LibreTY do without my API keys?"></textarea>
+        <fieldset>
+          <legend>Models</legend>
+          <label><input type="checkbox" name="model" value="GPT" checked> GPT</label>
+          <label><input type="checkbox" name="model" value="Claude" checked> Claude</label>
+          <label><input type="checkbox" name="model" value="Grok"> Grok</label>
+          <label><input type="checkbox" name="model" value="Gemini"> Gemini</label>
+          <label><input type="checkbox" name="model" value="Muse"> Muse</label>
+        </fieldset>
+        <p class="row"><button class="primary" type="submit">Show the local demo</button></p>
+      </form>
+      <div class="chat" id="chat" aria-live="polite"></div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h3>Documented limits</h3>
+        <p>Source: FrostAIGPT README and <code>lib/plans.ts</code>. Free asks up to 2 models, 30 questions an hour, 30 days of history. Paid plans in that file are Light and Pro. Customers bring their own API keys. The README says live provider calls and live Stripe checkout were not verified.</p>
+      </article>
+      <article class="card">
+        <h3>Still missing here</h3>
+        <p>A sound-key account, saved chats, provider keys, and billing all live in the LibreTY Worker. This page does not replace that Worker. Do not paste an API key or a wallet seed into this demo.</p>
+      </article>
+    </section>
+  </main>
+  <footer><p><a href="/">Back to finux.tech</a></p></footer>
+  <script src="/assets/liberty.js"></script>
+</body>
+</html>
