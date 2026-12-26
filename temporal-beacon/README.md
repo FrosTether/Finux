@@ -13,7 +13,8 @@ It ships with:
 - **fOTR encryption**: the text of a stamp or memory can be sealed so only the signer and chosen readers can read it, while its time proof stays public.
 - **Plain or FrostQore keys**: sign with a plain Ed25519 key (no account) or a post-quantum ML-DSA-87 key, the key type FrostQore uses.
 - **A standalone verifier** (`verify.mjs`): anyone can check a stamp's time without trusting the beacon.
-- **The Time Travelers Portal** (`portal/index.html`): the new King Says front page, with free signing and paid API keys for companies.
+- **The Time Travelers Portal** (`portal/index.html`, live at temporal.finux.tech/portal): the King Says Time Machine layout, signing into the current UTC block, Unix time, free signing and paid API keys for companies.
+- **Traveler names**: a key can claim one name, first come. "John Titor" is held for a key that has a stamp rated "Submitted before this block existed". A name is never proof of identity.
 
 > This project detects and records proofs. It does not make time travel possible, and the Mandela log does not change the past.
 

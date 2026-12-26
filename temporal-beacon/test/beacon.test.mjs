@@ -167,3 +167,32 @@ const v2 = Buffer.from(await crypto.subtle.sign("HMAC", hk, new TextEncoder().en
 await b.fetch(new Request("https://beacon/api/stripe/webhook", { method: "POST", body: ev2, headers: { "stripe-signature": `t=${t},v1=${v2}` } }));
 assert.equal((await b.fetch(ipReq(await signed({ quote: cur2.hash, msg: "company 2" }), "198.51.100.9", claim.key))).status, 401);
 console.log("billing tests passed");
+
+// 10. Traveler names and the held "John Titor" name.
+async function nameReq(name, key, pk, alg = "Ed25519") {
+  const payload = { v: 1, handle: name, alg, pub: pk };
+  const sig = b64uEnc(await crypto.subtle.sign({ name: "Ed25519" }, key, new TextEncoder().encode(canon(payload))));
+  return b.fetch(new Request("https://beacon/api/handle", { method: "POST", body: JSON.stringify({ name, alg, pub: pk, sig }) }));
+}
+let jt = (await call("/api/handle/john-titor")).body;
+assert.equal(jt.claimed, false);
+// A key without a time-slip stamp can't take it.
+assert.equal((await nameReq("John Titor", kp2.privateKey, pub2)).status, 403);
+// The key with the (test-faked) time-slip stamp from step 4 can.
+assert.equal((await nameReq("John Titor", kp.privateKey, pub)).status, 201);
+jt = (await call("/api/handle/john-titor")).body;
+assert.equal(jt.name, "John Titor");
+assert.match(jt.note, /not proof of identity/);
+// Names are first come, one per key.
+assert.equal((await nameReq("Traveler Two", kp2.privateKey, pub2)).status, 201);
+assert.equal((await nameReq("Another", kp2.privateKey, pub2)).status, 409);
+assert.equal((await nameReq("traveler two", kp.privateKey, pub)).status, 409);
+// Names show up beside stamps.
+assert.equal((await call(`/api/stamp/${presentId}`)).body.signer_name, "John Titor");
+// The portal page is served.
+const portalRes = await (await import("../worker/src/index.js")).default.fetch(new Request("https://temporal.test/portal"), { BASE_PATH: "/beacon" });
+assert.equal(portalRes.status, 200);
+assert.match(await portalRes.text(), /Time Travelers Portal/);
+// Latest block carries Unix time.
+assert.equal(typeof (await call("/api/latest")).body.to_unix, "number");
+console.log("names and portal tests passed");

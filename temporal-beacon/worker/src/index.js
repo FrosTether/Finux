@@ -8,6 +8,8 @@ import {
   commitOf, revealPayload, isHex64,
 } from "./core.js";
 import { PAGE } from "./page.js";
+import { PORTAL } from "./portal.js";
+import { claimHandle, getHandle, handleOf, indexStamp, handleSlug } from "./handles.js";
 import { checkLimit, sweepLimits, verifyStripe, handleStripeEvent, claimKey, bearer, keyHash, FREE_PER_HOUR, COMPANY_PER_MINUTE } from "./billing.js";
 import { PLUGIN } from "./plugin_src.js";
 
@@ -52,6 +54,9 @@ export default {
     const base = (env.BASE_PATH || "").replace(/\/$/, "");
     let path = url.pathname;
     if (base && path.startsWith(base)) path = path.slice(base.length) || "/";
+    if (path === "/portal" || path === "/portal/") {
+      return new Response(PORTAL, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
+    }
     if (path === "/" || path === "/verify" || path.startsWith("/v/")) {
       return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", ...CORS } });
     }
@@ -213,7 +218,7 @@ export class Beacon {
         const head = await this.head();
         if (!head || head.height < 0) return json({ height: -1, note: "Genesis window is open. The first block seals at the next UTC minute.", opens_at: head && head.to }, 200);
         const b = await this.blockAt(head.height);
-        return json({ ...b, next_seal: iso(Date.parse(b.to) + BLOCK_MS) });
+        return json({ ...b, next_seal: iso(Date.parse(b.to) + BLOCK_MS), to_unix: Date.parse(b.to) / 1000, now_unix: Math.floor(this.now() / 1000) });
       }
 
       let m;
@@ -244,6 +249,15 @@ export class Beacon {
         const limited = await checkLimit(this.store, req, this.now());
         if (limited) return json({ error: limited.error }, limited.status);
         return this.stamp(req);
+      }
+      if (p === "/api/handle" && req.method === "POST") {
+        let body; try { body = JSON.parse(await req.text()); } catch { return json({ error: "body must be JSON" }, 400); }
+        const r = await claimHandle(this.store, body, this.now(), (h) => this.blockByHash(h));
+        return r.handle ? json(r.handle, 201) : json({ error: r.error }, r.status);
+      }
+      if ((m = p.match(/^\/api\/handle\/([^/]{1,64})$/))) {
+        const h = await getHandle(this.store, handleSlug(decodeURIComponent(m[1])));
+        return h ? json(h) : json({ error: "no traveler has that name" }, 404);
       }
       if (p === "/api/plans") {
         return json({
@@ -287,7 +301,7 @@ export class Beacon {
           const rv = s.payload.sealed ? await this.store.get(`rv:${id}`) : null;
           entries.push({
             id, arrival: s.arrival, block_height: s.block_height ?? null,
-            alg: s.payload.alg, signer: s.payload.pub, quote: s.payload.quote,
+            alg: s.payload.alg, signer: s.payload.pub, signer_name: await handleOf(this.store, s.payload.pub), quote: s.payload.quote,
             memory: s.payload.sealed ? (rv ? rv.text : null) : s.payload.msg,
             sealed: !!s.payload.sealed, revealed: !!rv,
             readers: s.payload.sealed ? s.payload.sealed.to.map((r) => r.fp) : [],
@@ -307,6 +321,7 @@ export class Beacon {
         const rv = s.payload.sealed ? (await this.store.get(`rv:${m[1]}`)) || null : null;
         return json({
           stamp: s,
+          signer_name: await handleOf(this.store, s.payload.pub),
           reveal: rv,
           sealed_in: sealedIn === null ? null : await this.blockAt(sealedIn),
           quoted_block: quoted,
@@ -314,7 +329,7 @@ export class Beacon {
         });
       }
 
-      return json({ error: "not found", endpoints: ["GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "POST /api/reveal", "GET /api/plans", "GET /api/keys/claim?session_id=", "GET /api/keys/me", "POST /api/stripe/webhook", "GET /api/anchor/:height"] }, 404);
+      return json({ error: "not found", endpoints: ["GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "POST /api/reveal", "GET /api/plans", "POST /api/handle", "GET /api/handle/:name", "GET /api/keys/claim?session_id=", "GET /api/keys/me", "POST /api/stripe/webhook", "GET /api/anchor/:height"] }, 404);
     } catch (e) {
       return json({ error: "server error", detail: String(e && e.message || e) }, 500);
     }
@@ -356,6 +371,7 @@ export class Beacon {
     const record = { id, payload, sig: body.sig, arrival, block_height: null, witness_sig: await signEd25519(w.key, canon(receipt)) };
     open.ids.push(id);
     const writes = { [`s:${id}`]: record, open };
+    await indexStamp(writes, payload.pub, id);
     if (slug) {
       // Append-only index. Nothing here is ever edited or deleted.
       const t = (await this.store.get(`tc:${slug}`)) || { slug, topic: payload.topic.trim(), count: 0, first: arrival };

@@ -1,7 +1,7 @@
 // Temporal Beacon core: UTC block chain, signed stamps, and the verdict logic.
 // Zero dependencies. Runs in Cloudflare Workers and in Node 20+ (WebCrypto Ed25519).
 
-import { ml_dsa87, sha3_256 } from "./pq.js";
+import { ml_dsa87, sha3_256 } from "./pq-verify.js";
 
 const te = new TextEncoder();
 const subtle = globalThis.crypto.subtle;

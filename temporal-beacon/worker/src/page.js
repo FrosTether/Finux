@@ -111,7 +111,7 @@ async function check(id){
         '<div id="sealedbox"></div>' +
         '<div class="row" style="margin-bottom:10px"><button id="openbtn" type="button">Open on this device</button>' + (r.reveal ? '' : '<button id="revealbtn" type="button" style="background:#3b2a6b;border:1px solid var(--purple)">Reveal publicly</button>') + '</div>'
       : '<div class="label">Message</div><p>' + esc(s.payload.msg || "(empty)") + '</p>') +
-    '<div class="label">Signed with</div><p class="note">' + esc(s.payload.alg) + '</p>' +
+    '<div class="label">Signed with</div><p class="note">' + esc(s.payload.alg) + (r.signer_name ? ' · traveler name "' + esc(r.signer_name) + '" (chosen by the key holder, not proof of identity)' : '') + '</p>' +
     '<div class="label">Signer key</div><div class="mono">' + esc(s.payload.pub) + '</div>' +
     '<details><summary>Raw proof</summary><pre>' + esc(JSON.stringify(r, null, 2)) + '</pre></details>';
   if (s.payload.sealed) {
