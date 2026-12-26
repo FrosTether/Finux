@@ -1,0 +1,13 @@
+{
+  "name": "finux-amiah-doodles",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "blog.finux.tech", "custom_domain": true },
+    { "pattern": "doodles.finux.tech", "custom_domain": true }
+  ],
+  "d1_databases": [{ "binding": "DB", "database_name": "amiah-doodles", "database_id": "032f3454-538b-4a8e-98e9-66327f082def" }]
+}
