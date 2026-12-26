@@ -7,6 +7,7 @@ import {
   verifyEd25519, signEd25519, newWitnessKey, importWitness, verdict, topicSlug,
 } from "./core.js";
 import { PAGE } from "./page.js";
+import { PLUGIN } from "./plugin_src.js";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -33,6 +34,9 @@ export default {
     if (base && path.startsWith(base)) path = path.slice(base.length) || "/";
     if (path === "/" || path === "/verify" || path.startsWith("/v/")) {
       return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", ...CORS } });
+    }
+    if (path === "/plugin.js") {
+      return new Response(PLUGIN, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "public, max-age=300", ...CORS } });
     }
     const stub = env.BEACON.get(env.BEACON.idFromName("main"));
     const inner = new URL(req.url);

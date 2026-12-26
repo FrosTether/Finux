@@ -37,8 +37,23 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--muted)}pre{white-spac
 </section>
 
 <section class="card">
+  <div class="label">Sign a UTC block</div>
+  <input id="smsg" maxlength="1024" placeholder="Message to seal (optional)" style="width:100%;margin-bottom:10px">
+  <input id="squote" placeholder="Block hash from your time (leave empty for now)" autocomplete="off" spellcheck="false" style="width:100%;margin-bottom:10px">
+  <button id="sbtn" style="width:100%">Sign current block</button>
+  <div id="sout" class="status" style="margin-top:10px"></div>
+</section>
+
+<section class="card">
   <div class="label">Mandela log</div>
   <p class="note">Signed "I remember this differently" entries, each tied to a UTC block. Append-only: a changed memory is a new signed entry linked to the old one.</p>
+  <input id="mtopic" maxlength="120" placeholder="What is it about? (a logo, a movie line…)" style="width:100%;margin-bottom:10px">
+  <input id="mmem" maxlength="1024" placeholder="How you remember it" style="width:100%;margin-bottom:10px">
+  <input id="mrev" type="hidden">
+  <div id="mrevnote" class="note" style="display:none;margin-bottom:10px"></div>
+  <button id="mbtn" style="width:100%">Sign my memory</button>
+  <div id="mout" class="status" style="margin-top:10px"></div>
+  <div class="label" style="margin-top:18px">Topics</div>
   <div id="topics" class="note">loading…</div>
   <div id="entries" style="margin-top:12px"></div>
 </section>
@@ -96,7 +111,53 @@ async function entries(slug){
     '<div>' + esc(e.memory || "(empty)") + '</div>' +
     '<div class="mono" style="color:var(--muted)">' + esc(e.arrival) + ' · block ' + (e.block_height ?? "pending") + ' · key ' + esc(e.signer.slice(0,10)) + '…' +
     (e.revises ? ' · revises ' + esc(e.revises.slice(0,10)) + '…' : '') + (e.revised_by.length ? ' · later revised' : '') + '</div>' +
-    '<a href="' + base + '/v/' + e.id + '" style="color:#a78bfa">Verify</a></div>').join("");
+    '<a href="' + base + '/v/' + e.id + '" style="color:#a78bfa">Verify</a>' +
+    (myPub && e.signer === myPub && !e.revised_by.length ? ' · <a href="#" class="rev" data-id="' + e.id + '" style="color:#a78bfa">Revise</a>' : '') +
+    '</div>').join("");
+  $("entries").querySelectorAll("a.rev").forEach(a => a.onclick = (ev) => { ev.preventDefault(); revise(a.dataset.id, r.topic.topic); });
+}
+// Signing uses the same device key code as the King Says plugin.
+let myPub = null;
+const ready = new Promise((res) => {
+  const sc = document.createElement("script");
+  sc.src = base + "/plugin.js";
+  sc.onload = async () => {
+    TemporalBeacon.config.api = location.origin + base;
+    try { myPub = (await TemporalBeacon.deviceKey()).pub; } catch (e) {}
+    res(true);
+  };
+  sc.onerror = () => res(false);
+  document.head.appendChild(sc);
+});
+function done(el, label, r){
+  el.className = "status";
+  el.innerHTML = esc(label) + " · " + esc(r.arrival) + ' · <a style="color:#a78bfa" href="' + base + "/v/" + r.id + '">Verify</a>';
+}
+function fail(el, e){ el.className = "status err"; el.textContent = e && e.message || String(e); }
+$("sbtn").onclick = async () => {
+  const b = $("sbtn"); b.disabled = true; $("sout").textContent = "Signing…";
+  try {
+    if (!(await ready)) throw new Error("Could not load the signer. Check your connection.");
+    const r = await TemporalBeacon.stamp($("smsg").value, $("squote").value.trim());
+    done($("sout"), (r.verdict && r.verdict.title) || "Stamped", r);
+    $("smsg").value = "";
+  } catch (e) { fail($("sout"), e); } finally { b.disabled = false; }
+};
+$("mbtn").onclick = async () => {
+  const b = $("mbtn"); b.disabled = true; $("mout").textContent = "Signing…";
+  try {
+    if (!(await ready)) throw new Error("Could not load the signer. Check your connection.");
+    const r = await TemporalBeacon.mandela($("mtopic").value, $("mmem").value, $("mrev").value || undefined);
+    done($("mout"), "Memory recorded", r);
+    const slug = $("mtopic").value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+    $("mmem").value = ""; $("mrev").value = ""; $("mrevnote").style.display = "none";
+    await topics(); if (slug) entries(slug);
+  } catch (e) { fail($("mout"), e); } finally { b.disabled = false; }
+};
+function revise(id, topic){
+  $("mtopic").value = topic; $("mrev").value = id;
+  $("mrevnote").textContent = "Revising your entry " + id.slice(0, 10) + "… The old one stays in the log.";
+  $("mrevnote").style.display = "block"; $("mmem").focus();
 }
 $("go").onclick = () => check($("q").value);
 topics();
