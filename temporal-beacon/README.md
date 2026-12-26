@@ -31,7 +31,7 @@ What it can't rule out: a witness that is running with a fake clock from the sta
 
 ## API
 
-Base URL: wherever the Worker runs, e.g. `https://temporal.finux.tech/beacon`.
+Live at **https://temporal.finux.tech/beacon** (verify page) and `https://temporal.finux.tech/beacon/api/...`. Block 0 was sealed on 2026-12-26 at 20:46 UTC.
 
 | Method | Path | What it does |
 |---|---|---|

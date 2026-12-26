@@ -1,6 +1,6 @@
 name = "temporal-beacon"
 main = "src/index.js"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-10-01"
 
 # Backup clock. The Durable Object alarm seals blocks every minute on its own.
 [triggers]
@@ -22,5 +22,5 @@ DRAND_URL = "https://drand.cloudflare.com/52db9ba70e0cc0f6eaf7803dd07447a1f54777
 # Hourly Bitcoin anchor through OpenTimestamps. "" turns it off.
 OTS_CALENDAR = "https://a.pool.opentimestamps.org"
 
-# Uncomment once finux.tech is on this Cloudflare account:
-# routes = [{ pattern = "temporal.finux.tech/beacon*", zone_name = "finux.tech" }]
+# Live at temporal.finux.tech/beacon (a route in front of the Temporal site).
+routes = [{ pattern = "temporal.finux.tech/beacon*", zone_name = "finux.tech" }]
