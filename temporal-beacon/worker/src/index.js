@@ -9,7 +9,7 @@ import {
 } from "./core.js";
 import { PAGE } from "./page.js";
 import { PORTAL } from "./portal.js";
-import { claimHandle, getHandle, handleOf, indexStamp, handleSlug } from "./handles.js";
+import { claimHandle, getHandle, handleOf, indexStamp, handleSlug, pubKey, hasTimeSlip } from "./handles.js";
 import { checkLimit, sweepLimits, verifyStripe, handleStripeEvent, claimKey, bearer, keyHash, FREE_PER_HOUR, COMPANY_PER_MINUTE } from "./billing.js";
 import { PLUGIN } from "./plugin_src.js";
 
@@ -196,6 +196,45 @@ export class Beacon {
     const { stamps, ...rest } = b;
     return { ...rest, stamp_ids: stamps };
   }
+  // Everything on one UTC day, for the public calendar: stamps that arrived that day (found
+  // through the sealed blocks, plus the open one) and stamps whose signer aimed at that day.
+  async day(date) {
+    const start = date + "T00:00:00.000Z", end = new Date(Date.parse(start) + 86400000).toISOString();
+    const head = await this.head();
+    const arrived = [];
+    if (head && head.height >= 0) {
+      let lo = 0, hi = head.height; // first block whose window ends after the day starts
+      while (lo < hi) { const mid = (lo + hi) >> 1; const b = await this.store.get(`b:${mid}`); if (b.to <= start) lo = mid + 1; else hi = mid; }
+      for (let h = lo; h <= head.height && arrived.length < 300; h += 128) {
+        const keys = []; for (let i = h; i < Math.min(h + 128, head.height + 1); i++) keys.push(`b:${i}`);
+        const got = await this.store.get(keys);
+        let past = false;
+        for (const k of keys) { const b = got.get(k); if (!b) continue; if (b.from >= end) { past = true; break; } arrived.push(...b.stamps); }
+        if (past) break;
+      }
+    }
+    const open = await this.store.get("open");
+    if (open) arrived.push(...open.ids);
+    const aimed = [...(await this.store.list({ prefix: `tg:${date}:`, limit: 300 })).values()];
+    const ids = [...new Set([...arrived, ...aimed])];
+    const out = [];
+    for (let i = 0; i < ids.length && out.length < 300; i += 128) {
+      const got = await this.store.get(ids.slice(i, i + 128).map(id => `s:${id}`));
+      for (const r of got.values()) {
+        const t = r.payload.target || null;
+        const on = r.arrival >= start && r.arrival < end;
+        if (!on && !(t && t.slice(0, 10) === date)) continue;
+        out.push({
+          id: r.id, arrival: r.arrival, target: t, msg: r.payload.msg, sealed: !!r.payload.sealed,
+          topic: r.payload.topic || null, revises: r.payload.revises || null, alg: r.payload.alg,
+          signer: r.payload.pub, signer_name: await handleOf(this.store, r.payload.pub), arrived_today: on,
+        });
+      }
+    }
+    out.sort((a, b) => (a.arrival < b.arrival ? -1 : 1));
+    return { date, entries: out };
+  }
+
   async blockByHash(h) {
     const height = await this.store.get(`h:${h}`);
     return height === undefined ? null : this.blockAt(height);
@@ -311,6 +350,33 @@ export class Beacon {
         return json({ topic: t, entries, note: "Append-only. Revisions are new signed entries; older versions stay." });
       }
 
+      // Public calendar: one UTC day. Read-only, no key needed.
+      if ((m = p.match(/^\/api\/day\/(\d{4}-\d{2}-\d{2})$/))) {
+        if (isNaN(Date.parse(m[1] + "T00:00:00Z"))) return json({ error: "date must be YYYY-MM-DD" }, 400);
+        return json(await this.day(m[1]));
+      }
+
+      // One key's entries, newest first, for the portal calendar. Read-only.
+      if ((m = p.match(/^\/api\/signer\/([A-Za-z0-9_-]{43,3456})$/))) {
+        const ids = [...(await this.store.list({ prefix: `ps:${await pubKey(m[1])}:`, limit: 500 })).values()];
+        const out = [];
+        for (let i = 0; i < ids.length; i += 128) {
+          const got = await this.store.get(ids.slice(i, i + 128).map(id => `s:${id}`));
+          for (const s of got.values()) if (s.payload.pub === m[1]) out.push(s);
+        }
+        const edited = new Set(out.filter(s => s.payload.revises).map(s => s.payload.revises));
+        out.sort((a, b) => (a.arrival < b.arrival ? 1 : -1));
+        return json({
+          signer: m[1],
+          traveler: await hasTimeSlip(this.store, m[1], (h) => this.blockByHash(h)),
+          entries: out.map(s => ({
+            id: s.id, arrival: s.arrival, target: s.payload.target || null, msg: s.payload.msg,
+            sealed: s.payload.sealed || null, topic: s.payload.topic || null,
+            revises: s.payload.revises || null, edited: edited.has(s.id), block_height: s.block_height ?? null,
+          })),
+        });
+      }
+
       if ((m = p.match(/^\/api\/stamp\/([0-9a-f]{64})$/))) {
         const s = await this.store.get(`s:${m[1]}`);
         if (!s) return json({ error: "unknown stamp id" }, 404);
@@ -319,8 +385,10 @@ export class Beacon {
         const quoted = await this.blockByHash(s.payload.quote);
         const sealedIn = s.block_height ?? null;
         const rv = s.payload.sealed ? (await this.store.get(`rv:${m[1]}`)) || null : null;
+        const later = await this.store.list({ prefix: `r:${m[1]}:` });
         return json({
           stamp: s,
+          revised_by: [...later.values()],
           signer_name: await handleOf(this.store, s.payload.pub),
           reveal: rv,
           sealed_in: sealedIn === null ? null : await this.blockAt(sealedIn),
@@ -329,7 +397,7 @@ export class Beacon {
         });
       }
 
-      return json({ error: "not found", endpoints: ["GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "POST /api/reveal", "GET /api/plans", "POST /api/handle", "GET /api/handle/:name", "GET /api/keys/claim?session_id=", "GET /api/keys/me", "POST /api/stripe/webhook", "GET /api/anchor/:height"] }, 404);
+      return json({ error: "not found", endpoints: ["GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/signer/:pub", "GET /api/day/:YYYY-MM-DD", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "POST /api/reveal", "GET /api/plans", "POST /api/handle", "GET /api/handle/:name", "GET /api/keys/claim?session_id=", "GET /api/keys/me", "POST /api/stripe/webhook", "GET /api/anchor/:height"] }, 404);
     } catch (e) {
       return json({ error: "server error", detail: String(e && e.message || e) }, 500);
     }
@@ -350,17 +418,20 @@ export class Beacon {
     const existing = await this.store.get(`s:${id}`);
     if (existing) return json({ id, duplicate: true, arrival: existing.arrival, verify: `/v/${id}` });
 
-    // Mandela log entries: revisions must point at the same signer's earlier entry.
+    // Edits: a new signed stamp that points at the same signer's earlier stamp. The original never changes.
     let slug = null, prior = null;
-    if (payload.topic) {
-      slug = topicSlug(payload.topic);
-      if (payload.revises) {
-        prior = await this.store.get(`s:${payload.revises}`);
-        if (!prior || !prior.payload.topic) return json({ error: "revises must point at an existing Mandela log entry" }, 400);
-        if (prior.payload.pub !== payload.pub) return json({ error: "you can only revise your own entries (same device key)" }, 403);
-        if (topicSlug(prior.payload.topic) !== slug) return json({ error: "a revision must keep the same topic" }, 400);
+    if (payload.revises) {
+      prior = await this.store.get(`s:${payload.revises}`);
+      if (!prior) return json({ error: "revises must point at an existing stamp" }, 400);
+      if (prior.payload.pub !== payload.pub) return json({ error: "you can only edit your own entries (same key)" }, 403);
+      if (!!prior.payload.topic !== !!payload.topic) return json({ error: prior.payload.topic ? "an edit of a Mandela entry must keep its topic" : "an edit of a stamp can't add a Mandela topic" }, 400);
+      if (prior.payload.topic && topicSlug(prior.payload.topic) !== topicSlug(payload.topic)) return json({ error: "a revision must keep the same topic" }, 400);
+      // Editing a time stamp is only for proven travelers. Everyone can still view them.
+      if (!prior.payload.topic && !(await hasTimeSlip(this.store, payload.pub, (h) => this.blockByHash(h)))) {
+        return json({ error: "only proven time travelers can edit time: this key needs a stamp rated \"Submitted before this block existed\" first" }, 403);
       }
     }
+    if (payload.topic) slug = topicSlug(payload.topic);
 
     const open = (await this.store.get("open")) || { from: (await this.head()).to, ids: [] };
     if (open.ids.length >= MAX_STAMPS_PER_BLOCK) return json({ error: "this block is full, try again next minute" }, 429);
@@ -379,8 +450,9 @@ export class Beacon {
       const seq = ((await this.store.get("seq")) || 0) + 1;
       writes.seq = seq;
       writes[`t:${slug}:${String(seq).padStart(12, "0")}`] = id;
-      if (prior) writes[`r:${payload.revises}:${id}`] = id;
     }
+    if (prior) writes[`r:${payload.revises}:${id}`] = id;
+    if (payload.target) writes[`tg:${payload.target.slice(0, 10)}:${id}`] = id;
     await this.store.put(writes);
 
     const head = await this.head();

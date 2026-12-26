@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const { Beacon } = await import(root + "/worker/src/index.js");
-class MemStore { constructor(){this.m=new Map()} async get(k){return structuredClone(this.m.get(k))} async put(k,v){ if(typeof k==="object") for(const[a,b] of Object.entries(k)) this.m.set(a,structuredClone(b)); else this.m.set(k,structuredClone(v)) } async list({prefix="",limit=Infinity}={}){const ks=[...this.m.keys()].filter(k=>k.startsWith(prefix)).sort().slice(0,limit);return new Map(ks.map(k=>[k,this.m.get(k)]))} }
+class MemStore { constructor(){this.m=new Map()} async get(k){if(Array.isArray(k))return new Map(k.filter(x=>this.m.has(x)).map(x=>[x,structuredClone(this.m.get(x))]));return structuredClone(this.m.get(k))} async put(k,v){ if(typeof k==="object") for(const[a,b] of Object.entries(k)) this.m.set(a,structuredClone(b)); else this.m.set(k,structuredClone(v)) } async list({prefix="",limit=Infinity}={}){const ks=[...this.m.keys()].filter(k=>k.startsWith(prefix)).sort().slice(0,limit);return new Map(ks.map(k=>[k,this.m.get(k)]))} }
 let clock = Date.parse("2026-12-26T20:00:10Z");
 const b = new Beacon({ storage: new MemStore() }, {}); b.now = () => clock;
 await b.fetch(new Request("https://x/tick")); clock += 61000; await b.fetch(new Request("https://x/tick"));
@@ -64,3 +64,17 @@ const forged = { ...pqRec.stamp.payload, sig: pqRec.stamp.sig, commit: "00".repe
 const fr = await fetch("https://example.test/beacon/api/stamp", { method: "POST", body: JSON.stringify(forged) });
 assert.equal(fr.status, 400);
 console.log("fOTR seal, ML-DSA-87 and reveal tests passed");
+
+// ---- Calendar: target time, my entries, edits only for proven travelers ----
+clock += 3600e3;
+const aimed = await T.stamp("[Passenger · Present] meet at noon", "", { target: "2031-01-02T12:00", seal: true });
+let my = await T.myEntries();
+assert.equal(my.traveler, false);
+const got = my.entries.find((e) => e.id === aimed.id);
+assert.equal(got.target, "2031-01-02T12:00Z");
+assert.equal(got.text, "[Passenger · Present] meet at noon"); // sealed, opened on this device
+await assert.rejects(T.stamp("changed", "", { revises: aimed.id }), /only proven time travelers/);
+const day = await (await fetch("https://example.test/beacon/api/day/2031-01-02")).json();
+assert.deepEqual(day.entries.map((e) => e.id), [aimed.id]);
+assert.equal(day.entries[0].sealed, true);
+console.log("calendar plugin tests passed");

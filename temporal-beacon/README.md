@@ -62,7 +62,8 @@ Live at **https://temporal.finux.tech/portal** (Time Travelers Portal), **https:
   "msg": "up to 1024 characters",
   "client_utc": "2026-12-26T20:31:04.120Z",
   "topic": "optional, Mandela log only",
-  "revises": "optional, id of your earlier Mandela entry",
+  "revises": "optional, id of your own earlier stamp (an edit; see the time calendar)",
+  "target": "optional, the time you mean, ISO UTC like 2030-07-04T12:00:00Z (a claim, not proof)",
   "sig": "<base64url Ed25519 signature>"
 }
 ```
@@ -87,6 +88,14 @@ Ed25519 is used today because browsers and Workers can do it with no libraries. 
 ## The Mandela log
 
 People sign how they remember something, under a topic. Entries are tied to the UTC block they signed, so later anyone can see what was recorded and when. To change your memory, send a new entry with `revises` set to your earlier entry's id; the old entry stays. Only the same device key can revise an entry. There is no edit or delete endpoint.
+
+## The time calendar
+
+The portal has a calendar. When you launch a shift you can pick a date and time (UTC); it is signed into the stamp as `target`, the time you mean. It is the signer's claim, not proof.
+
+Anyone can view time: `GET /api/day/YYYY-MM-DD` lists what was signed on that UTC day and what travelers aimed at it, and `GET /api/signer/:pub` lists one key's entries. No key or account needed.
+
+Only proven time travelers can edit time. An edit is a new signed stamp with `revises` set to the signer's own earlier stamp, and the beacon accepts it only from a key that already has a stamp rated "Submitted before this block existed". The original never changes and links to its edits. (Mandela log revisions stay open to the entry's own signer.)
 
 ## Run it
 

@@ -51,6 +51,21 @@ canvas{width:100%;border-radius:18px;margin-top:14px;display:none;border:1px sol
 a{color:#a78bfa}
 footer{max-width:900px;margin:26px auto 0;color:var(--dim);font-size:.85rem;text-align:center}
 #keybox{display:none}
+input[type=datetime-local]{color-scheme:dark;margin-top:10px}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.calhead b{font-size:1.1rem}
+.nav{font:inherit;color:var(--text);background:#09090b;border:1px solid var(--line);border-radius:12px;padding:6px 14px;cursor:pointer}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow{font-size:.7rem;color:var(--dim);text-align:center;text-transform:uppercase}
+.day{position:relative;font:inherit;color:var(--text);background:#09090b;border:1px solid var(--line);border-radius:12px;padding:10px 0;cursor:pointer}
+.day.today{border-color:#10b981}.day.sel{border-color:var(--violet);background:#2a1d4d}.day.blank{visibility:hidden}
+.day.has::after{content:"";position:absolute;left:50%;bottom:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--green)}
+.entry{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;background:#09090b}
+.entry .t{font-family:ui-monospace,Menlo,monospace;font-size:.8rem;color:var(--dim)}
+.entry .m{margin:4px 0;word-break:break-word}
+.entry button{font:inherit;font-size:.85rem;color:#fff;background:var(--violet);border:0;border-radius:999px;padding:6px 14px;cursor:pointer;margin-right:8px}
+.editing{border:1px solid var(--amber);border-radius:16px;padding:10px 14px;margin-top:10px;color:var(--amber);font-size:.9rem;display:none}
 .kst button[data-k=btn]{display:none}
 @media(max-width:760px){.cols,.grid2{grid-template-columns:1fr}.panel{padding:22px}}
 </style>
@@ -96,8 +111,11 @@ footer{max-width:900px;margin:26px auto 0;color:var(--dim);font-size:.85rem;text
             <button class="dil" type="button" data-v="Past">Past (1991+)</button>
             <button class="dil on" type="button" data-v="Present">Present</button>
           </div>
+          <input type="datetime-local" id="target" min="0001-01-01T00:00" max="9999-12-31T23:59" aria-label="Pick a date and time (UTC)">
+          <div class="note" style="font-size:.82rem;margin-top:4px">Pick a date and time (UTC) from the calendar. It's signed with your shift as the time you mean. Leave it empty for right now.</div>
         </div>
         <button class="launch" id="launch" type="button">LAUNCH SHIFT</button>
+        <div class="editing" id="editing"></div>
         <div id="panel-anchor"></div>
       </div>
 
@@ -119,6 +137,22 @@ footer{max-width:900px;margin:26px auto 0;color:var(--dim);font-size:.85rem;text
         </div>
       </div>
     </div>
+  </section>
+
+  <section class="panel" id="calendar">
+    <div class="label">Time calendar</div>
+    <div class="tabs">
+      <button class="mode on" id="tab-all" type="button">Everyone</button>
+      <button class="mode" id="tab-mine" type="button">My entries</button>
+    </div>
+    <div class="calhead">
+      <button class="nav" id="prev" type="button" aria-label="Previous month">‹</button>
+      <b id="month"></b>
+      <button class="nav" id="next" type="button" aria-label="Next month">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div id="daylist"></div>
+    <p class="note" id="calnote" style="margin:12px 0 0">Anyone can view time. Tap a day to see what was signed that day and what travelers aimed at it. Only proven travelers can edit: a key with a stamp rated "Submitted before this block existed".</p>
   </section>
 
   <section class="panel">
@@ -173,10 +207,29 @@ let latest = null, role = "Passenger", choice = "", dilation = "Present", lastSt
 
 // Modes, choices and dilation: picked values go into the signed message.
 const pick = (sel, el) => { document.querySelectorAll(sel).forEach((b) => b.classList.toggle("on", b === el)); };
-$("passenger").onclick = () => { role = "Passenger"; pick(".mode", $("passenger")); };
-$("driver").onclick = () => { role = "Driver / Actor"; pick(".mode", $("driver")); };
+$("passenger").onclick = () => { role = "Passenger"; pick("header .mode", $("passenger")); };
+$("driver").onclick = () => { role = "Driver / Actor"; pick("header .mode", $("driver")); };
 document.querySelectorAll(".choice").forEach((b) => b.onclick = () => { choice = choice === b.dataset.v ? "" : b.dataset.v; pick(".choice", choice ? b : null); });
 document.querySelectorAll(".dil").forEach((b) => b.onclick = () => { dilation = b.dataset.v; pick(".dil", b); });
+
+// The calendar pick, read as UTC. Picking a date also sets the dilation label.
+function targetIso() {
+  const v = $("target").value;
+  return v ? v.slice(0, 16) + ":00Z" : "";
+}
+$("target").onchange = () => {
+  const t = targetIso();
+  if (!t) return;
+  const diff = Date.parse(t) - Date.now();
+  dilation = diff < -3600e3 ? "Past" : diff > 3600e3 ? "Future" : "Present";
+  pick(".dil", document.querySelector('.dil[data-v="' + dilation + '"]'));
+};
+document.querySelector('.dil[data-v="Past"]').addEventListener("click", () => {
+  if (!$("target").value) $("target").value = "1991-01-01T00:00";
+  $("target").focus();
+  if ($("target").showPicker) try { $("target").showPicker(); } catch (e) {}
+});
+document.querySelector('.dil[data-v="Present"]').addEventListener("click", () => { $("target").value = ""; });
 
 function message() {
   const tags = [role, choice, dilation].filter(Boolean).join(" · ");
@@ -213,8 +266,9 @@ $("launch").onclick = async () => {
   $("launch").disabled = true;
   $("status").textContent = "Signing the current UTC block…";
   try {
-    const r = await TemporalBeacon.stamp(message(), quote ? quote.value.trim() : "", { seal: seal ? seal.checked : false });
+    const r = await TemporalBeacon.stamp(message(), quote ? quote.value.trim() : "", { seal: seal ? seal.checked : false, target: targetIso() || undefined, revises: editing ? editing.id : undefined, alg: editing ? editing.alg : undefined });
     lastStamp = r;
+    if (editing) { stopEdit(); mine = null; if (calMode === "mine") drawCal(); }
     $("status").innerHTML = "";
     $("status").append(document.createTextNode(((r.verdict && r.verdict.title) || "Stamped") + " · Unix " + Math.floor(Date.parse(r.arrival) / 1000) + " · "));
     const a = document.createElement("a"); a.href = BEACON + "/v/" + r.id; a.textContent = "Verify"; $("status").append(a);
@@ -249,6 +303,102 @@ $("visual").onclick = () => {
   c.style.display = "block";
   if (!s) $("status").textContent = "Launch a shift first to put your own stamp on the card.";
 };
+
+// ---------- Time calendar: anyone can view; only proven travelers can edit ----------
+let calMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+let calMode = "all", selDay = null, mine = null, editing = null;
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => d.toISOString().slice(0, 10);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+async function loadMine() {
+  if (mine) return mine;
+  if (!window.TemporalBeacon) throw new Error("Signer still loading. Try again in a second.");
+  mine = await TemporalBeacon.myEntries();
+  return mine;
+}
+const dayOf = (e) => (e.target || e.arrival).slice(0, 10);
+
+async function drawCal() {
+  const y = calMonth.getUTCFullYear(), mo = calMonth.getUTCMonth();
+  $("month").textContent = calMonth.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const cal = $("cal"); cal.innerHTML = "";
+  ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d) => cal.append(el("div", "dow", d)));
+  let marks = new Set();
+  if (calMode === "mine") { try { marks = new Set((await loadMine()).entries.map(dayOf)); } catch (e) { $("daylist").textContent = e.message; } }
+  const first = new Date(Date.UTC(y, mo, 1)).getUTCDay(), days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  for (let i = 0; i < first; i++) cal.append(el("div", "day blank"));
+  const today = new Date().toISOString().slice(0, 10);
+  for (let d = 1; d <= days; d++) {
+    const key = String(y).padStart(4, "0") + "-" + pad(mo + 1) + "-" + pad(d);
+    const b = el("button", "day", String(d));
+    b.type = "button";
+    if (key === today) b.classList.add("today");
+    if (key === selDay) b.classList.add("sel");
+    if (marks.has(key)) b.classList.add("has");
+    b.onclick = () => { selDay = key; drawCal(); showDay(key); };
+    cal.append(b);
+  }
+}
+
+function entryRow(e, canEdit) {
+  const box = el("div", "entry");
+  const when = "Signed " + e.arrival.slice(0, 16).replace("T", " ") + " UTC · Unix " + Math.floor(Date.parse(e.arrival) / 1000);
+  box.append(el("div", "t", when + (e.target ? " · aimed at " + e.target.slice(0, 16).replace("T", " ") + " UTC" : "")));
+  const text = e.text !== undefined ? e.text : e.msg;
+  box.append(el("div", "m", e.sealed ? (text ? text + " (sealed, opened on this device)" : "Sealed with fOTR") : (text || "(empty)")));
+  const meta = [];
+  if (e.signer_name) meta.push('traveler name "' + e.signer_name + '" (not proof of identity)');
+  if (e.topic) meta.push("Mandela log: " + e.topic);
+  if (e.revises) meta.push("an edit of an earlier entry");
+  if (e.edited) meta.push("edited since; the original stays on record");
+  if (meta.length) box.append(el("div", "t", meta.join(" · ")));
+  const row = el("div"); row.style.marginTop = "8px";
+  if (canEdit && !e.topic && !e.edited) {
+    const ed = el("button", "", "Edit"); ed.type = "button"; ed.onclick = () => startEdit(e); row.append(ed);
+  }
+  const v = el("a", "", "Verify"); v.href = BEACON + "/v/" + e.id; row.append(v);
+  box.append(row);
+  return box;
+}
+
+async function showDay(key) {
+  const list = $("daylist"); list.innerHTML = "";
+  list.append(el("div", "label", key + " (UTC)"));
+  try {
+    let entries, canEdit = false;
+    if (calMode === "mine") {
+      const m = await loadMine();
+      entries = m.entries.filter((e) => dayOf(e) === key);
+      canEdit = m.traveler;
+      if (!m.traveler) list.append(el("p", "note", "You can view your entries. Editing time is only for proven travelers: a key with a stamp rated \"Submitted before this block existed\"."));
+    } else {
+      entries = (await fetch(BEACON + "/api/day/" + key).then((r) => r.json())).entries || [];
+    }
+    if (!entries.length) list.append(el("p", "note", "Nothing signed or aimed at this day yet."));
+    entries.forEach((e) => list.append(entryRow(e, canEdit)));
+  } catch (e) { list.append(el("p", "note", e.message)); }
+}
+
+function startEdit(e) {
+  editing = e;
+  const txt = (e.text !== undefined ? e.text : e.msg) || "";
+  $("intention").value = txt.replace(/^\[[^\]]*\]\s*/, "");
+  $("target").value = e.target ? e.target.slice(0, 16) : "";
+  $("launch").textContent = "SAVE EDIT";
+  const box = $("editing"); box.innerHTML = ""; box.style.display = "block";
+  box.append(document.createTextNode("Editing your entry from " + e.arrival.slice(0, 16).replace("T", " ") + " UTC. Saving signs a new version linked to it; the original stays on record. "));
+  const c = el("a", "", "Cancel"); c.href = "#"; c.onclick = (ev) => { ev.preventDefault(); stopEdit(); }; box.append(c);
+  $("intention").focus();
+  scrollTo({ top: 0, behavior: "smooth" });
+}
+function stopEdit() { editing = null; $("launch").textContent = "LAUNCH SHIFT"; $("editing").style.display = "none"; }
+
+$("prev").onclick = () => { calMonth = new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() - 1, 1)); drawCal(); };
+$("next").onclick = () => { calMonth = new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() + 1, 1)); drawCal(); };
+$("tab-all").onclick = () => { calMode = "all"; pick("#calendar .mode", $("tab-all")); $("daylist").innerHTML = ""; drawCal(); if (selDay) showDay(selDay); };
+$("tab-mine").onclick = () => { calMode = "mine"; pick("#calendar .mode", $("tab-mine")); $("daylist").innerHTML = ""; drawCal(); if (selDay) showDay(selDay); };
+drawCal();
 
 $("sid").oninput = () => {
   const id = $("sid").value.trim().toLowerCase();

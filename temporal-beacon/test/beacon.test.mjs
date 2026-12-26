@@ -5,7 +5,10 @@ import { canon, b64uEnc, blockHash, verifyEd25519, stampsRoot } from "../worker/
 
 class MemStore {
   constructor() { this.m = new Map(); }
-  async get(k) { const v = this.m.get(k); return v === undefined ? undefined : structuredClone(v); }
+  async get(k) {
+    if (Array.isArray(k)) return new Map(k.filter((kk) => this.m.has(kk)).map((kk) => [kk, structuredClone(this.m.get(kk))]));
+    const v = this.m.get(k); return v === undefined ? undefined : structuredClone(v);
+  }
   async put(k, v) {
     if (typeof k === "object") { for (const [kk, vv] of Object.entries(k)) this.m.set(kk, structuredClone(vv)); }
     else this.m.set(k, structuredClone(v));
@@ -28,7 +31,7 @@ const advance = (s) => { clock += s * 1000; };
 const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
 const pub = b64uEnc(await crypto.subtle.exportKey("raw", kp.publicKey));
 async function signed(fields, key = kp.privateKey, pk = pub) {
-  const payload = { v: 1, alg: "Ed25519", pub: pk, quote: fields.quote, msg: fields.msg ?? "", client_utc: undefined, topic: fields.topic, revises: fields.revises };
+  const payload = { v: 1, alg: "Ed25519", pub: pk, quote: fields.quote, msg: fields.msg ?? "", client_utc: undefined, topic: fields.topic, revises: fields.revises, target: fields.target };
   const sig = b64uEnc(await crypto.subtle.sign({ name: "Ed25519" }, key, new TextEncoder().encode(canon(payload))));
   return { ...payload, sig };
 }
@@ -196,3 +199,40 @@ assert.match(await portalRes.text(), /Time Travelers Portal/);
 // Latest block carries Unix time.
 assert.equal(typeof (await call("/api/latest")).body.to_unix, "number");
 console.log("names and portal tests passed");
+
+// 11. Calendar: pick a target time; only proven travelers can edit time; anyone can view.
+advance(3600); // fresh free-tier hour
+const now11 = (await call("/api/latest")).body;
+r = await call("/api/stamp", await signed({ quote: now11.hash, msg: "[Passenger] meet at the arch", target: "2030-07-04T12:00:00Z" }, kp2.privateKey, pub2));
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const plainId = r.body.id;
+// A bad calendar value is refused.
+r = await call("/api/stamp", await signed({ quote: now11.hash, msg: "x", target: "2030-02-30T00:00:00Z" }, kp2.privateKey, pub2));
+assert.equal(r.status, 400);
+// A key with no time-slip proof can't edit its stamp.
+r = await call("/api/stamp", await signed({ quote: now11.hash, msg: "[Passenger] meet at the bridge", target: "2030-07-04T12:00:00Z", revises: plainId }, kp2.privateKey, pub2));
+assert.equal(r.status, 403);
+assert.match(r.body.error, /only proven time travelers/);
+// A proven traveler (the test-faked slip key) can edit their own, and the original stays.
+r = await call("/api/stamp", await signed({ quote: now11.hash, msg: "slip, corrected", target: "1999-12-31T23:59:00Z", revises: slipId }));
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const editId = r.body.id;
+assert.equal((await call(`/api/stamp/${slipId}`)).body.stamp.payload.msg, "slip");
+assert.deepEqual((await call(`/api/stamp/${slipId}`)).body.revised_by, [editId]);
+// Even a proven traveler can't edit someone else's.
+r = await call("/api/stamp", await signed({ quote: now11.hash, msg: "nope", revises: plainId }));
+assert.equal(r.status, 403);
+// Anyone can view: a signer's list, and a public day.
+let mine = (await call(`/api/signer/${pub}`)).body;
+assert.equal(mine.traveler, true);
+assert.ok(mine.entries.find((e) => e.id === slipId).edited);
+assert.equal((await call(`/api/signer/${pub2}`)).body.traveler, false);
+let day = (await call("/api/day/2030-07-04")).body;
+assert.deepEqual(day.entries.map((e) => e.id), [plainId]);
+assert.equal(day.entries[0].arrived_today, false);
+day = (await call("/api/day/1999-12-31")).body;
+assert.deepEqual(day.entries.map((e) => e.id), [editId]);
+day = (await call("/api/day/2026-12-26")).body;
+assert.ok(day.entries.some((e) => e.id === presentId));
+assert.equal((await call("/api/day/2026-13-01")).status, 400);
+console.log("calendar tests passed");

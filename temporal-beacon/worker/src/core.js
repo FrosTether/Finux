@@ -144,7 +144,8 @@ export function stampPayload(s) {
   return {
     v: 1, alg: s.alg || ALG, pub: s.pub, quote: s.quote, msg: s.msg, client_utc: s.client_utc,
     topic: s.topic || undefined,       // Mandela log: what the memory is about
-    revises: s.revises || undefined,   // Mandela log: id of the signer's earlier entry
+    revises: s.revises || undefined,   // an edit: id of the signer's earlier stamp (the original stays)
+    target: s.target || undefined,     // the time the signer means, picked on a calendar (a claim, not proof)
     sealed: s.sealed || undefined,     // fOTR seal: the text, encrypted to the signer and readers
     commit: s.commit || undefined,     // commitment to the sealed text, for a later reveal
   };
@@ -174,8 +175,18 @@ export function checkStampShape(s) {
   }
   if (s.topic !== undefined && (typeof s.topic !== "string" || !s.topic.trim() || s.topic.length > MAX_TOPIC || !topicSlug(s.topic))) return `topic must be text up to ${MAX_TOPIC} characters`;
   if (s.revises !== undefined && !isHex64(s.revises)) return "revises must be a stamp id";
-  if (s.revises !== undefined && s.topic === undefined) return "revises needs a topic";
+  if (s.target !== undefined && !checkTarget(s.target)) return "target must be a UTC time like 2030-01-01T00:00:00Z, years 0001 to 9999";
   return null;
+}
+
+// A calendar pick: an ISO UTC time, years 0001 to 9999.
+const TARGET = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?Z$/;
+export function checkTarget(t) {
+  if (typeof t !== "string" || t.length > 30) return false;
+  const m = t.match(TARGET);
+  if (!m || +m[1] < 1) return false;
+  const d = new Date(t);
+  return !isNaN(d) && d.toISOString().slice(0, 16) === t.slice(0, 16);
 }
 
 const B64U = /^[A-Za-z0-9_-]+$/;

@@ -207,7 +207,9 @@
   //   msg:   text to seal (the King Says intention, for example)
   //   quote: a block hash. Leave empty to sign the current block (proof of presence).
   //          A traveler from the future would put a hash from their own time here.
-  //   extra: { topic, revises, seal: true, readers: [fOTR IDs], alg: "Ed25519" | "ML-DSA-87" }
+  //   extra: { topic, revises, target, seal: true, readers: [fOTR IDs], alg: "Ed25519" | "ML-DSA-87" }
+  //          revises: id of your own earlier stamp. Makes a new signed edit; the original stays.
+  //          target:  the time you mean, as ISO UTC (picked on a calendar). A claim, not proof.
   async function stamp(msg, quote, extra) {
     extra = extra || {};
     if (!supported()) throw new Error("This browser can't make Ed25519 keys yet. Update the browser and try again.");
@@ -221,6 +223,7 @@
     const payload = { v: 1, alg, pub: await myPub(alg), quote: String(quote).trim().toLowerCase(), msg: text, client_utc: new Date().toISOString() };
     if (extra.topic) payload.topic = String(extra.topic).trim().slice(0, 120);
     if (extra.revises) payload.revises = String(extra.revises).trim().toLowerCase();
+    if (extra.target) payload.target = toTarget(extra.target);
     if (extra.seal) {
       const s = await sealText(text, extra.readers);
       payload.msg = "";
@@ -253,6 +256,37 @@
     const { sig } = await signAs(p.alg, canon({ v: 1, reveal: id, salt, text }));
     return api("/reveal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...rv, sig }) });
   }
+  // Normalize a calendar pick (Date, ISO string, or "YYYY-MM-DDTHH:MM" read as UTC) to ISO UTC.
+  function toTarget(t) {
+    if (t instanceof Date) return t.toISOString().slice(0, 19) + "Z";
+    t = String(t).trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(t)) t += "Z";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) t += "T00:00Z";
+    return t;
+  }
+
+  // This device's own entries (both key types), newest first, each with its text opened
+  // when it was sealed to this device. Used by the portal calendar.
+  // Returns { traveler, entries }. traveler is true when one of this device's keys has a stamp
+  // rated "Submitted before this block existed": only such keys can edit time.
+  async function myEntries(alg) {
+    const algs = alg ? [alg] : ["Ed25519", "ML-DSA-87"];
+    const out = [];
+    let traveler = false;
+    for (const a of algs) {
+      if (a === "ML-DSA-87" && !(await idbGet("mldsa87"))) continue;
+      const r = await api("/signer/" + (await myPub(a)));
+      if (r.traveler) traveler = true;
+      for (const e of r.entries) {
+        e.alg = a;
+        e.text = e.msg;
+        if (e.sealed) { try { e.text = (await openSealed(e.sealed)).text; } catch { e.text = null; } }
+        out.push(e);
+      }
+    }
+    return { traveler, entries: out.sort((x, y) => (x.arrival < y.arrival ? 1 : -1)) };
+  }
+
   const mandelaTopics = () => api("/mandela/topics");
   const mandelaEntries = (slug) => api("/mandela/" + slug);
 
@@ -393,7 +427,7 @@
 
   g.TemporalBeacon = {
     init, stamp, latest, mandela, mandelaTopics, mandelaEntries, onTranscript, history, deviceKey, mount, config: cfg,
-    fotrId, sealText, openSealed, reveal, mldsaKey, myPub,
+    fotrId, sealText, openSealed, reveal, mldsaKey, myPub, myEntries, toTarget,
   };
   if (doc && cfg.auto && me && me.dataset.api) init();
 })(window);

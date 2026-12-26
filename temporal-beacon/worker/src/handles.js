@@ -19,7 +19,8 @@ export async function indexStamp(writes, pub, id) {
   writes[`ps:${await pubKey(pub)}:${id}`] = id;
 }
 
-async function hasTimeSlip(store, pub, blockByHash) {
+// A proven traveler: a key with at least one stamp rated "Submitted before this block existed".
+export async function hasTimeSlip(store, pub, blockByHash) {
   const ids = await store.list({ prefix: `ps:${await pubKey(pub)}:`, limit: 1000 });
   for (const id of ids.values()) {
     const s = await store.get(`s:${id}`);
