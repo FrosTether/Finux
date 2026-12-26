@@ -1,0 +1,26 @@
+name = "temporal-beacon"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Backup clock. The Durable Object alarm seals blocks every minute on its own.
+[triggers]
+crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "BEACON"
+class_name = "Beacon"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Beacon"]
+
+[vars]
+# Serve under a path, e.g. temporal.finux.tech/beacon. Leave "" for the root.
+BASE_PATH = "/beacon"
+# Public drand randomness (quicknet) mixed into every block. "" turns it off.
+DRAND_URL = "https://drand.cloudflare.com/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/latest"
+# Hourly Bitcoin anchor through OpenTimestamps. "" turns it off.
+OTS_CALENDAR = "https://a.pool.opentimestamps.org"
+
+# Uncomment once finux.tech is on this Cloudflare account:
+# routes = [{ pattern = "temporal.finux.tech/beacon*", zone_name = "finux.tech" }]

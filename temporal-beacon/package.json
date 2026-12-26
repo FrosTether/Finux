@@ -1,0 +1,13 @@
+{
+  "name": "temporal-beacon",
+  "version": "0.1.0",
+  "description": "A public UTC block clock that time travelers can sign against, plus a King Says plugin and a Mandela log.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/beacon.test.mjs && node test/plugin.test.mjs",
+    "dev": "cd worker && npx wrangler dev",
+    "deploy": "cd worker && npx wrangler deploy"
+  },
+  "engines": { "node": ">=20" }
+}

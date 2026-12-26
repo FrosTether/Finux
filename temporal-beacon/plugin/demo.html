@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>King Says · Time Machine (plugin demo)</title>
+<style>
+body{margin:0;background:radial-gradient(ellipse at top,#16162a,#0b0b10 60%);color:#ececf1;font:16px/1.5 system-ui,Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:30px 18px}
+h1{font-size:2.6rem;text-align:center;margin:0}.sub{text-align:center;color:#9a9aa6;margin-bottom:24px}
+.card{background:#17171c;border:1px solid #2e2e36;border-radius:26px;padding:22px}
+.label{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#9a9aa6;margin:14px 0 8px}
+input{width:100%;box-sizing:border-box;background:#000;color:#ececf1;border:1px solid #2e2e36;border-radius:16px;padding:14px 16px;font:inherit}
+.launch{width:100%;margin-top:18px;border:0;border-radius:999px;padding:16px;background:#7c3aed;color:#fff;font-weight:700;font-size:1.1rem}
+.status{font-family:ui-monospace,monospace;color:#34d399}
+</style></head><body><main>
+<h1>Time Machine</h1><div class="sub">1991 Anchor • Timeline Dilation Active</div>
+<div class="card">
+  <div class="label">Your intention</div>
+  <input placeholder="Type what you want to shift...">
+  <button class="launch">LAUNCH SHIFT</button>
+  <div class="label">Status</div><div class="status">1991 Anchor • Ready</div>
+</div>
+</main>
+<!-- The one line King Says needs. Point data-api at the deployed beacon. -->
+<script src="kingsays-temporal.js" data-api="https://temporal.finux.tech/beacon"></script>
+</body></html>
