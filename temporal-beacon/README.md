@@ -7,7 +7,7 @@ Every UTC minute the beacon seals a block: a hash chained to the block before, m
 It ships with:
 
 - **The API** (`worker/`): a Cloudflare Worker with one Durable Object that keeps the chain in order.
-- **A verify page** at `/` and `/v/<stamp id>`.
+- **A verify page** at `/` and `/v/<stamp id>`, where anyone can sign a block or a Mandela entry.
 - **A King Says plugin** (`plugin/kingsays-temporal.js`): one script tag adds a "Sign UTC Block" panel under the Launch Shift button.
 - **The Mandela log**: signed "I remember this differently" entries, grouped by topic, append-only.
 
@@ -69,7 +69,7 @@ Ed25519 is used today because browsers and Workers can do it with no libraries. 
 ## King Says plugin
 
 ```html
-<script src="kingsays-temporal.js" data-api="https://temporal.finux.tech/beacon"></script>
+<script src="https://temporal.finux.tech/beacon/plugin.js" data-api="https://temporal.finux.tech/beacon"></script>
 ```
 
 - Finds the **Launch Shift** button and puts the panel under it, styled to match the Time Machine page. Leave the hash box empty to sign the current block; paste a hash to quote a block from another time.
