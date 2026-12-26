@@ -6,7 +6,7 @@ const subtle = globalThis.crypto.subtle;
 
 export const BLOCK_MS = 60_000;          // one UTC block per minute
 export const MAX_MSG = 1024;             // characters in a stamp message
-export const MAX_STAMPS_PER_BLOCK = 2000;
+export const MAX_STAMPS_PER_BLOCK = 500;
 export const ZERO = "0".repeat(64);
 
 // ---------- encoding helpers ----------

@@ -16,6 +16,14 @@ const CORS = {
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj, null, 2), { status, headers: { "content-type": "application/json", ...CORS } });
 
+// Durable Object storage takes at most 128 keys per put. Puts issued together
+// without an await in between commit atomically.
+const putAll = (store, obj) => {
+  const e = Object.entries(obj), ps = [];
+  for (let i = 0; i < e.length; i += 128) ps.push(store.put(Object.fromEntries(e.slice(i, i + 128))));
+  return Promise.all(ps);
+};
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -103,7 +111,7 @@ export class Beacon {
       const s = await this.store.get(`s:${id}`);
       if (s) writes[`s:${id}`] = { ...s, block_height: block.height };
     }
-    await this.store.put(writes);
+    await putAll(this.store, writes);
     await this.anchor(block);
     return block;
   }
