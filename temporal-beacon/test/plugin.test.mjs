@@ -22,3 +22,45 @@ const log = await T.mandelaEntries("pikachu-tail");
 assert.equal(log.entries.length, 2); assert.deepEqual(log.entries[0].revised_by, [m2.id]);
 assert.equal(T.onTranscript("king says stamp drive thru open"), true); // ui-less run path mounts nothing in node
 console.log("plugin tests passed");
+
+// ---- fOTR seal, ML-DSA-87 signer, reveal ----
+T.config.loadPq = () => import(root + "/worker/src/pq.js");
+const me = await T.fotrId();
+assert.match(me.fp, /^[0-9a-f]{32}$/);
+assert.equal(me.pub.length, 2134);
+// A sealed Mandela entry: text stays off the beacon, commitment is public.
+const sealed = await T.mandela("Fruit of the Loom logo", "There was a cornucopia", undefined, { seal: true });
+const rec = (await (await fetch("https://example.test/beacon/api/stamp/" + sealed.id)).json());
+assert.equal(rec.stamp.payload.msg, "");
+assert.ok(rec.stamp.payload.sealed && rec.stamp.payload.commit);
+assert.ok(!JSON.stringify(rec).includes("cornucopia"), "plaintext must not reach the beacon");
+const opened = await T.openSealed(rec.stamp.payload.sealed);
+assert.equal(opened.text, "There was a cornucopia");
+let mlog = await T.mandelaEntries("fruit-of-the-loom-logo");
+assert.equal(mlog.entries[0].memory, null);
+assert.equal(mlog.entries[0].sealed, true);
+// Reveal: only the signer, once, and it must match the commitment.
+await T.reveal(sealed.id);
+mlog = await T.mandelaEntries("fruit-of-the-loom-logo");
+assert.equal(mlog.entries[0].memory, "There was a cornucopia");
+await assert.rejects(T.reveal(sealed.id), /already revealed/);
+// ML-DSA-87 signer, sealed to a reader.
+
+const pqm = await T.config.loadPq();
+const rk = pqm.ml_kem1024.keygen(), rx = pqm.x25519.utils.randomSecretKey();
+const readerPub = Buffer.from(new Uint8Array([...rk.publicKey, ...pqm.x25519.getPublicKey(rx)])).toString("base64url");
+const pqStamp = await T.stamp("signed with a FrostQore-type key", "", { alg: "ML-DSA-87", seal: true, readers: [readerPub] });
+const pqRec = (await (await fetch("https://example.test/beacon/api/stamp/" + pqStamp.id)).json());
+assert.equal(pqRec.stamp.payload.alg, "ML-DSA-87");
+assert.equal(pqRec.stamp.payload.sealed.to.length, 2);
+assert.equal(pqRec.verdict.status, "present_pending");
+// The reader can open it with their own fOTR identity.
+const mine = mem.get("fotr");
+mem.set("fotr", { ek: rk.publicKey, dk: rk.secretKey, x: rx, xpub: pqm.x25519.getPublicKey(rx) });
+assert.equal((await T.openSealed(pqRec.stamp.payload.sealed)).text, "signed with a FrostQore-type key");
+mem.set("fotr", mine);
+// Tampering with the sealed body changes the signed payload, so the beacon refuses it.
+const forged = { ...pqRec.stamp.payload, sig: pqRec.stamp.sig, commit: "00".repeat(32) };
+const fr = await fetch("https://example.test/beacon/api/stamp", { method: "POST", body: JSON.stringify(forged) });
+assert.equal(fr.status, 400);
+console.log("fOTR seal, ML-DSA-87 and reveal tests passed");

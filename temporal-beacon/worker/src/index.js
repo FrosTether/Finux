@@ -4,15 +4,17 @@ import {
   BLOCK_MS, MAX_STAMPS_PER_BLOCK, ZERO, ALG,
   canon, sha256, hex, hexDec, iso, floorBlock,
   blockHash, stampsRoot, stampPayload, checkStampShape, stampId,
-  verifyEd25519, signEd25519, newWitnessKey, importWitness, verdict, topicSlug,
+  verifySig, signEd25519, newWitnessKey, importWitness, verdict, topicSlug,
+  commitOf, revealPayload, isHex64,
 } from "./core.js";
 import { PAGE } from "./page.js";
+import { checkLimit, sweepLimits, verifyStripe, handleStripeEvent, claimKey, bearer, keyHash, FREE_PER_HOUR, COMPANY_PER_MINUTE } from "./billing.js";
 import { PLUGIN } from "./plugin_src.js";
 
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type",
+  "access-control-allow-headers": "content-type, authorization",
 };
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj, null, 2), { status, headers: { "content-type": "application/json", ...CORS } });
@@ -25,6 +27,24 @@ const putAll = (store, obj) => {
   return Promise.all(ps);
 };
 
+// The browser copy of worker/src/pq.js. It is fetched from a pinned commit and only served
+// if its SHA-256 matches, so it is byte-for-byte the file in the repo.
+async function servePq(env) {
+  const cache = caches.default;
+  const key = new Request("https://temporal-beacon.cache/pq/" + env.PQ_SHA256);
+  let r = await cache.match(key);
+  if (!r) {
+    const up = await fetch(env.PQ_SRC);
+    if (!up.ok) return new Response("pq.js unavailable", { status: 502, headers: CORS });
+    const body = await up.arrayBuffer();
+    const got = hex(await crypto.subtle.digest("SHA-256", body));
+    if (got !== env.PQ_SHA256) return new Response("pq.js failed its integrity check", { status: 502, headers: CORS });
+    r = new Response(body, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "public, max-age=31536000, immutable", ...CORS } });
+    await cache.put(key, r.clone());
+  }
+  return r;
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -35,6 +55,7 @@ export default {
     if (path === "/" || path === "/verify" || path.startsWith("/v/")) {
       return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", ...CORS } });
     }
+    if (path === "/pq.js") return servePq(env);
     if (path === "/plugin.js") {
       return new Response(PLUGIN, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "public, max-age=300", ...CORS } });
     }
@@ -160,6 +181,7 @@ export class Beacon {
 
   async alarm() {
     await this.sealDue();
+    if (Math.floor(this.now() / 60_000) % 10 === 0) await sweepLimits(this.store, this.now());
     await this.scheduleAlarm();
   }
 
@@ -218,7 +240,36 @@ export class Beacon {
         return json({ from, to, blocks: out });
       }
 
-      if (p === "/api/stamp" && req.method === "POST") return this.stamp(req);
+      if (p === "/api/stamp" && req.method === "POST") {
+        const limited = await checkLimit(this.store, req, this.now());
+        if (limited) return json({ error: limited.error }, limited.status);
+        return this.stamp(req);
+      }
+      if (p === "/api/plans") {
+        return json({
+          free: { price: 0, signing_per_hour: FREE_PER_HOUR, reading_and_verifying: "unlimited, no key or account" },
+          company: { price: this.env.COMPANY_PRICE || null, signing_per_minute: COMPANY_PER_MINUTE, checkout_url: this.env.CHECKOUT_URL || null,
+            note: this.env.CHECKOUT_URL ? "Pay, then the portal shows your key once." : "Company keys aren't on sale yet." },
+        });
+      }
+      if (p === "/api/stripe/webhook" && req.method === "POST") {
+        const raw = await req.text();
+        if (!(await verifyStripe(raw, req.headers.get("stripe-signature"), this.env.STRIPE_WEBHOOK_SECRET, this.now()))) {
+          return json({ error: "bad signature" }, 400);
+        }
+        return json(await handleStripeEvent(this.store, JSON.parse(raw), this.now()));
+      }
+      if (p === "/api/keys/claim") {
+        const c = await claimKey(this.store, url.searchParams.get("session_id"), this.now());
+        return c.key ? json({ key: c.key, how_to_use: "Send it as: Authorization: Bearer <key>. Keep it secret; it is shown only once." }) : json({ error: c.error }, c.status);
+      }
+      if (p === "/api/keys/me") {
+        const k = bearer(req);
+        const rec = k ? await this.store.get(`key:${await keyHash(k)}`) : null;
+        if (!rec) return json({ error: "send a company key as Authorization: Bearer <key>" }, 401);
+        return json({ id: rec.id, plan: rec.plan, active: rec.active, signing_per_minute: rec.per_minute, created: rec.created });
+      }
+      if (p === "/api/reveal" && req.method === "POST") return this.reveal(req);
 
       if (p === "/api/mandela/topics") {
         const all = await this.store.list({ prefix: "tc:" });
@@ -233,9 +284,13 @@ export class Beacon {
         for (const id of keys.values()) {
           const s = await this.store.get(`s:${id}`);
           const later = await this.store.list({ prefix: `r:${id}:` });
+          const rv = s.payload.sealed ? await this.store.get(`rv:${id}`) : null;
           entries.push({
             id, arrival: s.arrival, block_height: s.block_height ?? null,
-            signer: s.payload.pub, memory: s.payload.msg, quote: s.payload.quote,
+            alg: s.payload.alg, signer: s.payload.pub, quote: s.payload.quote,
+            memory: s.payload.sealed ? (rv ? rv.text : null) : s.payload.msg,
+            sealed: !!s.payload.sealed, revealed: !!rv,
+            readers: s.payload.sealed ? s.payload.sealed.to.map((r) => r.fp) : [],
             revises: s.payload.revises || null, revised_by: [...later.values()],
           });
         }
@@ -249,15 +304,17 @@ export class Beacon {
         const latest = head && head.height >= 0 ? await this.blockAt(head.height) : null;
         const quoted = await this.blockByHash(s.payload.quote);
         const sealedIn = s.block_height ?? null;
+        const rv = s.payload.sealed ? (await this.store.get(`rv:${m[1]}`)) || null : null;
         return json({
           stamp: s,
+          reveal: rv,
           sealed_in: sealedIn === null ? null : await this.blockAt(sealedIn),
           quoted_block: quoted,
           verdict: verdict({ ...s, block_height: sealedIn }, quoted, latest),
         });
       }
 
-      return json({ error: "not found", endpoints: ["GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "GET /api/anchor/:height"] }, 404);
+      return json({ error: "not found", endpoints: ["GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "POST /api/reveal", "GET /api/plans", "GET /api/keys/claim?session_id=", "GET /api/keys/me", "POST /api/stripe/webhook", "GET /api/anchor/:height"] }, 404);
     } catch (e) {
       return json({ error: "server error", detail: String(e && e.message || e) }, 500);
     }
@@ -265,11 +322,13 @@ export class Beacon {
 
   async stamp(req) {
     let body;
-    try { body = await req.json(); } catch { return json({ error: "body must be JSON" }, 400); }
+    const text = await req.text();
+    if (text.length > 65536) return json({ error: "stamp is too large" }, 413);
+    try { body = JSON.parse(text); } catch { return json({ error: "body must be JSON" }, 400); }
     const bad = checkStampShape(body);
     if (bad) return json({ error: bad }, 400);
     const payload = stampPayload(body);
-    if (!(await verifyEd25519(payload.pub, body.sig, canon(payload)))) {
+    if (!(await verifySig(payload.alg, payload.pub, body.sig, canon(payload)))) {
       return json({ error: "signature does not match payload" }, 400);
     }
     const id = await stampId(payload, body.sig);
@@ -319,5 +378,26 @@ export class Beacon {
       verdict: verdict(record, quoted, head.height >= 0 ? await this.blockAt(head.height) : null),
       verify: `/v/${id}`,
     }, 201);
+  }
+
+  // Reveal a sealed stamp's text. Only the signer's key can do it, once, and the text must
+  // match the commitment that was public from the start. The sealed stamp itself never changes.
+  async reveal(req) {
+    let r;
+    try { r = JSON.parse(await req.text()); } catch { return json({ error: "body must be JSON" }, 400); }
+    if (!r || !isHex64(r.id) || !isHex64(r.salt) || typeof r.text !== "string" || r.text.length > 1024 || typeof r.sig !== "string" || r.sig.length > 7000) {
+      return json({ error: "reveal needs id, salt (64 hex), text (up to 1024 characters) and sig" }, 400);
+    }
+    const s = await this.store.get(`s:${r.id}`);
+    if (!s) return json({ error: "unknown stamp id" }, 404);
+    if (!s.payload.sealed) return json({ error: "that stamp isn't sealed" }, 400);
+    if (await this.store.get(`rv:${r.id}`)) return json({ error: "already revealed" }, 409);
+    if (commitOf(r.salt, r.text) !== s.payload.commit) return json({ error: "text and salt don't match the commitment" }, 400);
+    if (!(await verifySig(s.payload.alg, s.payload.pub, r.sig, canon(revealPayload(r))))) {
+      return json({ error: "only the signer's key can reveal" }, 403);
+    }
+    const rec = { text: r.text, salt: r.salt, sig: r.sig, at: iso(this.now()) };
+    await this.store.put(`rv:${r.id}`, rec);
+    return json({ id: r.id, revealed: rec }, 201);
   }
 }

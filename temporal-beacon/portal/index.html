@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>king-says · Time Travelers Portal</title>
+<meta name="description" content="Sign the current UTC block to prove when you were here. Free to check, free to sign, paid keys for companies.">
+<style>
+:root{--bg:#0a0a0f;--panel:#18181b;--line:#3f3f46;--text:#e4e4e7;--muted:#a1a1aa;--violet:#7c3aed;--green:#34d399;--amber:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 50% 0,#1a1a2e 0,var(--bg) 70%);min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:600;font-size:1.5rem;letter-spacing:-.01em}
+.logo{width:40px;height:40px;border-radius:14px;background:var(--violet);display:grid;place-items:center;color:#fff;font-size:1.6rem;line-height:1}
+nav a{color:var(--muted);text-decoration:none;margin-left:14px;font-size:.95rem}
+h1{font-size:clamp(2.6rem,9vw,4.2rem);line-height:1;margin:0;text-align:center;letter-spacing:-.04em;font-weight:600}
+.sub{text-align:center;color:var(--muted);font-size:1.15rem;margin:10px 0 28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:24px;margin:0 auto 18px;max-width:760px}
+.label{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:#71717a;margin-bottom:8px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.block-h{font-size:2.2rem;font-weight:700}
+.status{font-family:ui-monospace,Menlo,monospace;color:var(--green);font-size:.9rem}
+input{width:100%;background:#09090b;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font:inherit}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:16px;font-weight:700;font-size:1.05rem;letter-spacing:.02em;color:#fff;background:var(--violet);cursor:pointer;text-align:center;text-decoration:none;margin-top:12px}
+.btn.green{background:#059669}
+.btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.plan{border:1px solid var(--line);border-radius:20px;padding:18px}
+.plan h3{margin:0 0 4px;font-size:1.1rem}.price{font-size:1.6rem;font-weight:700;margin:6px 0}
+.plan ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}
+.note{color:var(--muted);font-size:.92rem}
+a{color:#a78bfa}
+footer{max-width:760px;margin:26px auto 0;color:#71717a;font-size:.85rem;text-align:center}
+#keybox{display:none}
+@media(max-width:620px){.grid{grid-template-columns:1fr}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo">∞</div>king-says</div>
+    <nav><a href="#sign">Sign</a><a href="#verify">Verify</a><a href="#companies">Companies</a></nav>
+  </header>
+
+  <h1>Time Travelers Portal</h1>
+  <p class="sub">Sign the current UTC block to prove when you were here.</p>
+
+  <section class="card" id="keybox">
+    <div class="label">Your company API key</div>
+    <p class="note">Copy it now. It is shown only once and can't be shown again.</p>
+    <div class="mono" id="keyval" style="background:#09090b;border:1px solid var(--line);border-radius:14px;padding:14px"></div>
+    <p class="note">Send it with each signing call as <span class="mono">Authorization: Bearer &lt;key&gt;</span>. Keep it out of public web pages.</p>
+  </section>
+
+  <section class="card">
+    <div class="label">Current UTC block</div>
+    <div class="block-h" id="h">…</div>
+    <div class="mono" id="hash" style="font-size:.85rem;color:#d4d4d8"></div>
+    <div class="status" id="st">connecting</div>
+  </section>
+
+  <section class="card" id="sign">
+    <div class="label">Sign this moment</div>
+    <input id="intention" placeholder="Type what you want to seal into this moment…">
+    <button class="btn" id="launch" type="button">LAUNCH SHIFT</button>
+    <p class="note" style="margin:10px 0 0">Your browser makes its own key. No account, no frostchain or FrostQore key needed.</p>
+  </section>
+
+  <section class="card" id="verify">
+    <div class="label">Verify a traveler's stamp</div>
+    <input id="sid" placeholder="Paste a stamp id (64 hex characters)" autocomplete="off" spellcheck="false">
+    <a class="btn green" id="vgo" href="https://temporal.finux.tech/beacon/">Verify</a>
+    <p class="note" style="margin:10px 0 0">Anyone can check a stamp, free, with no account. Prefer not to trust this site? Run <span class="mono">node verify.mjs &lt;id&gt;</span> from the open source code; it recomputes every hash and signature itself.</p>
+  </section>
+
+  <section class="card" id="companies">
+    <div class="label">For companies</div>
+    <div class="grid">
+      <div class="plan">
+        <h3>Travelers</h3>
+        <div class="price">Free</div>
+        <ul>
+          <li>Read every block and verify any stamp</li>
+          <li>Sign up to 30 stamps an hour</li>
+          <li>Mandela log and fOTR encryption</li>
+        </ul>
+      </div>
+      <div class="plan">
+        <h3>Companies</h3>
+        <div class="price" id="cprice">Coming soon</div>
+        <ul>
+          <li>An API key for commercial use</li>
+          <li>Sign up to 600 stamps a minute</li>
+          <li>For AI labs, apps and services that build on the beacon</li>
+        </ul>
+        <a class="btn" id="buy" aria-disabled="true">Get an API key</a>
+      </div>
+    </div>
+    <p class="note" style="margin:14px 0 0">The code is open source (MIT). The paid key is for using this live beacon commercially.</p>
+  </section>
+
+  <footer>
+    king-says is part of <a href="https://finux.tech">Finux</a>. The portal records signed proofs of when something was written. It does not make time travel possible.
+  </footer>
+</div>
+
+<script>
+const BEACON = "https://temporal.finux.tech/beacon";
+const $ = (id) => document.getElementById(id);
+
+async function tick() {
+  try {
+    const b = await fetch(BEACON + "/api/latest").then((r) => r.json());
+    if (b.height < 0) { $("h").textContent = "Genesis"; $("st").textContent = "first block seals at the next UTC minute"; return; }
+    $("h").textContent = "#" + b.height;
+    $("hash").textContent = b.hash;
+    $("st").textContent = "sealed " + b.sealed_at + " · next at " + b.next_seal.slice(11, 16) + " UTC";
+  } catch (e) { $("st").textContent = "offline"; }
+}
+tick(); setInterval(tick, 10000);
+
+$("sid").oninput = () => {
+  const id = $("sid").value.trim().toLowerCase();
+  $("vgo").href = /^[0-9a-f]{64}$/.test(id) ? BEACON + "/v/" + id : BEACON + "/";
+};
+
+// Company key sales: shown once the beacon owner turns checkout on.
+fetch(BEACON + "/api/plans").then((r) => r.json()).then((p) => {
+  if (p.company && p.company.price) $("cprice").textContent = p.company.price;
+  if (p.company && p.company.checkout_url) {
+    $("buy").href = p.company.checkout_url;
+    $("buy").removeAttribute("aria-disabled");
+  } else {
+    $("buy").textContent = "Company keys aren't on sale yet";
+  }
+}).catch(() => {});
+
+// After paying, Stripe sends the buyer back here with ?session_id=...
+const sess = new URLSearchParams(location.search).get("session_id");
+if (sess) {
+  $("keybox").style.display = "block";
+  $("keyval").textContent = "Fetching your key…";
+  const claim = (n) => fetch(BEACON + "/api/keys/claim?session_id=" + encodeURIComponent(sess)).then(async (r) => {
+    const j = await r.json();
+    if (j.key) { $("keyval").textContent = j.key; history.replaceState(null, "", location.pathname); }
+    else if (r.status === 404 && n < 10) setTimeout(() => claim(n + 1), 3000);
+    else $("keyval").textContent = j.error || "Couldn't fetch the key.";
+  });
+  claim(0);
+}
+</script>
+<!-- Temporal Beacon panel: Sign UTC Block, fOTR encryption and the Mandela log, under Launch Shift -->
+<script src="https://temporal.finux.tech/beacon/plugin.js" data-api="https://temporal.finux.tech/beacon"></script>
+<script>
+// LAUNCH SHIFT signs the intention into the current UTC block.
+$("launch").onclick = () => document.querySelector(".kst button[data-k=btn]").click();
+</script>
+</body>
+</html>

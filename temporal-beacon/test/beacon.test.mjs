@@ -123,3 +123,47 @@ r = await call("/api/stamp", await signed({ quote: cur.hash, msg: "It was Berens
 assert.equal(r.body.duplicate, true);
 
 console.log("all temporal beacon tests passed");
+
+// 8. The standalone verifier agrees, from the outside, using only public data.
+const { verifyStamp } = await import("../verify.mjs");
+const get = (u) => b.fetch(new Request(u.replace("https://beacon.test", "https://beacon")));
+let vr = await verifyStamp(presentId, "https://beacon.test", get);
+assert.ok(vr.all_pass, JSON.stringify(vr.checks));
+assert.equal(vr.verdict.status, "present");
+// The faked time slip from step 4 fails the verifier: its signature no longer matches.
+vr = await verifyStamp(slipId, "https://beacon.test", get);
+assert.equal(vr.all_pass, false);
+console.log("standalone verifier tests passed");
+
+// 9. Free-tier limit, company keys, Stripe webhook.
+const { FREE_PER_HOUR } = await import("../worker/src/billing.js");
+const ipReq = (body, ip, auth) => new Request("https://beacon/api/stamp", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", "cf-connecting-ip": ip, ...(auth ? { authorization: "Bearer " + auth } : {}) } });
+advance(3600);
+const cur2 = (await call("/api/latest")).body;
+let last;
+for (let i = 0; i < FREE_PER_HOUR + 1; i++) last = await b.fetch(ipReq(await signed({ quote: cur2.hash, msg: "free " + i }), "203.0.113.7"));
+assert.equal(last.status, 429);
+// Another network is not affected.
+assert.equal((await b.fetch(ipReq(await signed({ quote: cur2.hash, msg: "other" }), "198.51.100.2"))).status, 201);
+// Webhook without a valid signature is refused.
+b.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
+const ev = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_test_abcdefghijk", payment_status: "paid", subscription: "sub_123", customer: "cus_1" } } });
+let wr = await b.fetch(new Request("https://beacon/api/stripe/webhook", { method: "POST", body: ev, headers: { "stripe-signature": "t=1,v1=00" } }));
+assert.equal(wr.status, 400);
+// Correctly signed webhook issues a key that the buyer can claim once.
+const t = Math.floor(clock / 1000);
+const hk = await crypto.subtle.importKey("raw", new TextEncoder().encode("whsec_test"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+const v1 = Buffer.from(await crypto.subtle.sign("HMAC", hk, new TextEncoder().encode(`${t}.${ev}`))).toString("hex");
+wr = await b.fetch(new Request("https://beacon/api/stripe/webhook", { method: "POST", body: ev, headers: { "stripe-signature": `t=${t},v1=${v1}` } }));
+assert.equal(wr.status, 200);
+const claim = (await call("/api/keys/claim?session_id=cs_test_abcdefghijk")).body;
+assert.match(claim.key, /^tb_live_/);
+assert.equal((await call("/api/keys/claim?session_id=cs_test_abcdefghijk")).status, 410);
+// The company key gets past the free limit on the same network.
+assert.equal((await b.fetch(ipReq(await signed({ quote: cur2.hash, msg: "company" }), "203.0.113.7", claim.key))).status, 201);
+// Ending the subscription turns the key off.
+const ev2 = JSON.stringify({ type: "customer.subscription.deleted", data: { object: { id: "sub_123" } } });
+const v2 = Buffer.from(await crypto.subtle.sign("HMAC", hk, new TextEncoder().encode(`${t}.${ev2}`))).toString("hex");
+await b.fetch(new Request("https://beacon/api/stripe/webhook", { method: "POST", body: ev2, headers: { "stripe-signature": `t=${t},v1=${v2}` } }));
+assert.equal((await b.fetch(ipReq(await signed({ quote: cur2.hash, msg: "company 2" }), "198.51.100.9", claim.key))).status, 401);
+console.log("billing tests passed");

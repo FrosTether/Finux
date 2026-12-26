@@ -6,6 +6,7 @@
   "license": "MIT",
   "scripts": {
     "test": "node scripts/build-plugin.mjs && node test/beacon.test.mjs && node test/plugin.test.mjs",
+    "build:pq": "node scripts/build-pq.mjs",
     "dev": "cd worker && npx wrangler dev",
     "deploy": "cd worker && npx wrangler deploy"
   },

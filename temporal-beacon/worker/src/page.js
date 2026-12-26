@@ -37,6 +37,19 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--muted)}pre{white-spac
 </section>
 
 <section class="card">
+  <div class="label">How you sign</div>
+  <div class="row" style="margin-bottom:10px">
+    <select id="alg" style="flex:1;min-width:0;background:#000;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit">
+      <option value="Ed25519">Plain key (Ed25519), no account needed</option>
+      <option value="ML-DSA-87">FrostQore key (ML-DSA-87, post-quantum)</option>
+    </select>
+  </div>
+  <label class="note" style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><input id="seal" type="checkbox" style="flex:0;width:20px;height:20px"> Encrypt with fOTR: only you and your readers can read the text. The time proof stays public.</label>
+  <textarea id="readers" rows="2" placeholder="Readers' fOTR IDs, one per line (optional, up to 4)" style="width:100%;background:#000;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;display:none"></textarea>
+  <div class="note" id="myid" style="margin-top:8px"></div>
+</section>
+
+<section class="card">
   <div class="label">Sign a UTC block</div>
   <input id="smsg" maxlength="1024" placeholder="Message to seal (optional)" style="width:100%;margin-bottom:10px">
   <input id="squote" placeholder="Block hash from your time (leave empty for now)" autocomplete="off" spellcheck="false" style="width:100%;margin-bottom:10px">
@@ -63,6 +76,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--muted)}pre{white-spac
   <p><b>Present:</b> the signer quoted a block that already existed, so their message was signed after that block was sealed and before the witness received it.</p>
   <p><b>Submitted before this block existed:</b> the signer quoted a block whose hash depends on the very block that holds their stamp. That hash could not be known when the stamp arrived, so it is evidence of knowing the future, or of a dishonest witness. Hourly Bitcoin anchors and public drand randomness make the second much harder.</p>
   <p><b>Awaiting:</b> the quoted block does not exist yet. A traveler from the future can quote a block hash from their time; if that block is ever produced, the stamp turns into a time-slip proof.</p>
+  <p><b>Encrypted (fOTR):</b> the text is sealed with ML-KEM-1024 and X25519 so only the signer and named readers can read it. The beacon only sees a commitment. The signer can reveal it later, and anyone can check the reveal matches.</p>
+  <p><b>Check it yourself:</b> anyone can verify a stamp's time with no account. Run <span class="mono">node verify.mjs &lt;stamp id&gt;</span> from the open source repo; it recomputes every hash and signature.</p>
   <p><b>Mandela log:</b> shows what people recorded and when. It does not show which memory is right, and it does not change the past.</p>
   <p>This page detects and records proofs. It does not make time travel possible.</p>
 </section>
@@ -91,9 +106,25 @@ async function check(id){
   $("out").innerHTML =
     '<div class="big v-' + v.status + '" style="font-size:1.3rem">' + esc(v.title) + '</div>' +
     '<p>' + esc(v.detail) + '</p>' +
-    '<div class="label">Message</div><p>' + esc(s.payload.msg || "(empty)") + '</p>' +
+    (s.payload.sealed
+      ? '<div class="label">Message</div><p>' + (r.reveal ? esc(r.reveal.text) + ' <span class="note">(revealed ' + esc(r.reveal.at) + ')</span>' : '<span class="note">Sealed with fOTR for ' + s.payload.sealed.to.length + ' reader(s).</span>') + '</p>' +
+        '<div id="sealedbox"></div>' +
+        '<div class="row" style="margin-bottom:10px"><button id="openbtn" type="button">Open on this device</button>' + (r.reveal ? '' : '<button id="revealbtn" type="button" style="background:#3b2a6b;border:1px solid var(--purple)">Reveal publicly</button>') + '</div>'
+      : '<div class="label">Message</div><p>' + esc(s.payload.msg || "(empty)") + '</p>') +
+    '<div class="label">Signed with</div><p class="note">' + esc(s.payload.alg) + '</p>' +
     '<div class="label">Signer key</div><div class="mono">' + esc(s.payload.pub) + '</div>' +
     '<details><summary>Raw proof</summary><pre>' + esc(JSON.stringify(r, null, 2)) + '</pre></details>';
+  if (s.payload.sealed) {
+    $("openbtn").onclick = async () => {
+      try { await ready; const o = await TemporalBeacon.openSealed(s.payload.sealed); $("sealedbox").innerHTML = '<p>' + esc(o.text) + ' <span class="note">(only on your screen)</span></p>'; }
+      catch (e) { $("sealedbox").innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+    };
+    if ($("revealbtn")) $("revealbtn").onclick = async () => {
+      if (!confirm("Reveal this text to everyone? This can't be undone.")) return;
+      try { await ready; await TemporalBeacon.reveal(id); check(id); }
+      catch (e) { $("sealedbox").innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+    };
+  }
 }
 async function topics(){
   try{
@@ -108,22 +139,23 @@ async function entries(slug){
   if (r.error){ $("entries").innerHTML = '<span class="err">' + esc(r.error) + '</span>'; return; }
   $("entries").innerHTML = '<div class="label">' + esc(r.topic.topic) + '</div>' + r.entries.map(e =>
     '<div style="border-top:1px solid var(--line);padding:10px 0">' +
-    '<div>' + esc(e.memory || "(empty)") + '</div>' +
+    '<div>' + (e.sealed && !e.revealed ? '<span class="note">Sealed with fOTR · ' + e.readers.length + ' reader(s)</span>' : esc(e.memory || "(empty)")) + '</div>' +
     '<div class="mono" style="color:var(--muted)">' + esc(e.arrival) + ' · block ' + (e.block_height ?? "pending") + ' · key ' + esc(e.signer.slice(0,10)) + '…' +
     (e.revises ? ' · revises ' + esc(e.revises.slice(0,10)) + '…' : '') + (e.revised_by.length ? ' · later revised' : '') + '</div>' +
     '<a href="' + base + '/v/' + e.id + '" style="color:#a78bfa">Verify</a>' +
-    (myPub && e.signer === myPub && !e.revised_by.length ? ' · <a href="#" class="rev" data-id="' + e.id + '" style="color:#a78bfa">Revise</a>' : '') +
+    (myPubs.includes(e.signer) && !e.revised_by.length ? ' · <a href="#" class="rev" data-id="' + e.id + '" style="color:#a78bfa">Revise</a>' : '') +
     '</div>').join("");
   $("entries").querySelectorAll("a.rev").forEach(a => a.onclick = (ev) => { ev.preventDefault(); revise(a.dataset.id, r.topic.topic); });
 }
 // Signing uses the same device key code as the King Says plugin.
-let myPub = null;
+let myPubs = [];
+const opts = () => ({ alg: $("alg").value, seal: $("seal").checked, readers: $("readers").value.split(/\\s+/).filter(Boolean) });
 const ready = new Promise((res) => {
   const sc = document.createElement("script");
   sc.src = base + "/plugin.js";
   sc.onload = async () => {
     TemporalBeacon.config.api = location.origin + base;
-    try { myPub = (await TemporalBeacon.deviceKey()).pub; } catch (e) {}
+    try { myPubs.push((await TemporalBeacon.deviceKey()).pub); } catch (e) {}
     res(true);
   };
   sc.onerror = () => res(false);
@@ -138,7 +170,7 @@ $("sbtn").onclick = async () => {
   const b = $("sbtn"); b.disabled = true; $("sout").textContent = "Signing…";
   try {
     if (!(await ready)) throw new Error("Could not load the signer. Check your connection.");
-    const r = await TemporalBeacon.stamp($("smsg").value, $("squote").value.trim());
+    const r = await TemporalBeacon.stamp($("smsg").value, $("squote").value.trim(), opts());
     done($("sout"), (r.verdict && r.verdict.title) || "Stamped", r);
     $("smsg").value = "";
   } catch (e) { fail($("sout"), e); } finally { b.disabled = false; }
@@ -147,7 +179,7 @@ $("mbtn").onclick = async () => {
   const b = $("mbtn"); b.disabled = true; $("mout").textContent = "Signing…";
   try {
     if (!(await ready)) throw new Error("Could not load the signer. Check your connection.");
-    const r = await TemporalBeacon.mandela($("mtopic").value, $("mmem").value, $("mrev").value || undefined);
+    const r = await TemporalBeacon.mandela($("mtopic").value, $("mmem").value, $("mrev").value || undefined, opts());
     done($("mout"), "Memory recorded", r);
     const slug = $("mtopic").value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
     $("mmem").value = ""; $("mrev").value = ""; $("mrevnote").style.display = "none";
@@ -159,6 +191,21 @@ function revise(id, topic){
   $("mrevnote").textContent = "Revising your entry " + id.slice(0, 10) + "… The old one stays in the log.";
   $("mrevnote").style.display = "block"; $("mmem").focus();
 }
+$("seal").onchange = async () => {
+  $("readers").style.display = $("seal").checked ? "block" : "none";
+  if (!$("seal").checked) return;
+  $("myid").textContent = "Loading your fOTR ID…";
+  try {
+    await ready;
+    const id = await TemporalBeacon.fotrId();
+    $("myid").innerHTML = 'Your fOTR fingerprint: <span class="mono">' + esc(id.fp) + '</span> · <a href="#" id="copyid" style="color:#a78bfa">Copy my fOTR ID</a> to give to someone who wants to seal text to you.';
+    $("copyid").onclick = (e) => { e.preventDefault(); navigator.clipboard.writeText(id.pub); $("copyid").textContent = "Copied"; };
+  } catch (e) { $("myid").textContent = e.message; }
+};
+$("alg").onchange = async () => {
+  if ($("alg").value !== "ML-DSA-87") return;
+  try { await ready; const k = await TemporalBeacon.mldsaKey(); if (!myPubs.includes(k.pub)) myPubs.push(k.pub); } catch (e) {}
+};
 $("go").onclick = () => check($("q").value);
 topics();
 const m = location.pathname.match(/\\/v\\/([0-9a-f]{64})/);

@@ -1,6 +1,8 @@
 // Temporal Beacon core: UTC block chain, signed stamps, and the verdict logic.
 // Zero dependencies. Runs in Cloudflare Workers and in Node 20+ (WebCrypto Ed25519).
 
+import { ml_dsa87, sha3_256 } from "./pq.js";
+
 const te = new TextEncoder();
 const subtle = globalThis.crypto.subtle;
 
@@ -40,10 +42,50 @@ export async function sha256(data) {
 export const iso = (ms) => new Date(ms).toISOString();
 export const floorBlock = (ms) => Math.floor(ms / BLOCK_MS) * BLOCK_MS;
 
-// ---------- Ed25519 ----------
-// alg field is kept in every stamp so ML-DSA-87 (FrostQore) can be added later
-// without breaking old stamps.
+// ---------- signatures ----------
+// Two kinds of signer key:
+//   Ed25519   - a plain key any browser can make. No FrostQore or frostchain account needed.
+//   ML-DSA-87 - post-quantum, the same key type FrostQore uses (fips204 ml_dsa_87).
+// ML-DSA stamps are signed with their own context so a stamp signature can never be
+// replayed as a FrostQore spend signature, or the other way round.
 export const ALG = "Ed25519";
+export const ALGS = {
+  "Ed25519": { pub: [43, 43], sig: [86, 86] },
+  "ML-DSA-87": { pub: [3456, 3456], sig: [6170, 6170] },
+};
+export const MLDSA_CTX = te.encode("TEMPORAL_BEACON_STAMP_V1");
+
+export async function verifySig(alg, pubB64u, sigB64u, message) {
+  if (alg === "ML-DSA-87") {
+    try {
+      return ml_dsa87.verify(b64uDec(sigB64u), te.encode(message), b64uDec(pubB64u), { context: MLDSA_CTX });
+    } catch {
+      return false;
+    }
+  }
+  return verifyEd25519(pubB64u, sigB64u, message);
+}
+
+// fOTR v2 key derivation (crates/qoin-fotr kdf): SHA3-256("FOTR2/" + label, then each part
+// as a 4-byte big-endian length followed by its bytes).
+export function kdf(label, parts) {
+  const chunks = [te.encode("FOTR2/" + label)];
+  let n = chunks[0].length;
+  for (const p of parts) {
+    const len = new Uint8Array([p.length >>> 24, (p.length >>> 16) & 255, (p.length >>> 8) & 255, p.length & 255]);
+    chunks.push(len, p);
+    n += 4 + p.length;
+  }
+  const all = new Uint8Array(n);
+  let o = 0;
+  for (const c of chunks) { all.set(c, o); o += c.length; }
+  return sha3_256(all);
+}
+
+// Commitment to a sealed entry's text. Public from the start; the text can be revealed later.
+export function commitOf(saltHex, text) {
+  return hex(kdf("commit", [hexDec(saltHex), te.encode(text)]));
+}
 
 export async function verifyEd25519(pubB64u, sigB64u, message) {
   try {
@@ -103,6 +145,8 @@ export function stampPayload(s) {
     v: 1, alg: s.alg || ALG, pub: s.pub, quote: s.quote, msg: s.msg, client_utc: s.client_utc,
     topic: s.topic || undefined,       // Mandela log: what the memory is about
     revises: s.revises || undefined,   // Mandela log: id of the signer's earlier entry
+    sealed: s.sealed || undefined,     // fOTR seal: the text, encrypted to the signer and readers
+    commit: s.commit || undefined,     // commitment to the sealed text, for a later reveal
   };
 }
 
@@ -114,16 +158,45 @@ export function topicSlug(t) {
 
 export function checkStampShape(s) {
   if (!s || typeof s !== "object") return "body must be JSON";
-  if ((s.alg || ALG) !== ALG) return "only Ed25519 is accepted right now";
-  if (typeof s.pub !== "string" || s.pub.length < 40 || s.pub.length > 50) return "pub must be a base64url Ed25519 public key";
+  const kind = ALGS[s.alg || ALG];
+  if (!kind) return "alg must be Ed25519 or ML-DSA-87";
+  if (typeof s.pub !== "string" || s.pub.length < kind.pub[0] || s.pub.length > kind.pub[1]) return `pub must be a base64url ${s.alg || ALG} public key`;
   if (!isHex64(s.quote)) return "quote must be a 64-character lowercase hex block hash";
   if (typeof s.msg !== "string" || s.msg.length > MAX_MSG) return `msg must be text up to ${MAX_MSG} characters`;
   if (s.client_utc !== undefined && (typeof s.client_utc !== "string" || s.client_utc.length > 40)) return "client_utc must be an ISO string";
-  if (typeof s.sig !== "string" || s.sig.length > 100) return "sig must be a base64url signature";
+  if (typeof s.sig !== "string" || s.sig.length < kind.sig[0] || s.sig.length > kind.sig[1]) return "sig must be a base64url signature";
+  if ((s.sealed === undefined) !== (s.commit === undefined)) return "sealed and commit go together";
+  if (s.sealed !== undefined) {
+    if (!isHex64(s.commit)) return "commit must be 64 hex characters";
+    if (s.msg !== "") return "a sealed stamp keeps msg empty";
+    const bad = checkSealed(s.sealed);
+    if (bad) return bad;
+  }
   if (s.topic !== undefined && (typeof s.topic !== "string" || !s.topic.trim() || s.topic.length > MAX_TOPIC || !topicSlug(s.topic))) return `topic must be text up to ${MAX_TOPIC} characters`;
   if (s.revises !== undefined && !isHex64(s.revises)) return "revises must be a stamp id";
   if (s.revises !== undefined && s.topic === undefined) return "revises needs a topic";
   return null;
+}
+
+const B64U = /^[A-Za-z0-9_-]+$/;
+export const MAX_READERS = 5;
+// Shape of an fOTR seal (see plugin/kingsays-temporal.js sealText). The beacon can't open it.
+export function checkSealed(x) {
+  if (!x || typeof x !== "object" || x.v !== "fOTR-seal-1") return "sealed must be an fOTR seal (v fOTR-seal-1)";
+  if (!Array.isArray(x.to) || x.to.length < 1 || x.to.length > MAX_READERS) return `a seal has 1 to ${MAX_READERS} readers`;
+  for (const r of x.to) {
+    if (!r || !/^[0-9a-f]{32}$/.test(r.fp)) return "each reader needs a 32-hex fingerprint";
+    if (typeof r.ct !== "string" || r.ct.length !== 2091 || !B64U.test(r.ct)) return "reader ct must be an ML-KEM-1024 ciphertext";
+    if (typeof r.eph !== "string" || r.eph.length !== 43 || !B64U.test(r.eph)) return "reader eph must be an X25519 key";
+    if (typeof r.wrap !== "string" || r.wrap.length !== 43 || !B64U.test(r.wrap)) return "reader wrap must be 32 bytes";
+  }
+  if (typeof x.body !== "string" || x.body.length < 342 || x.body.length > 5462 || !B64U.test(x.body)) return "sealed body must be 256 to 4096 bytes";
+  if (!isHex64(x.tag)) return "sealed tag must be 64 hex characters";
+  return null;
+}
+
+export function revealPayload(r) {
+  return { v: 1, reveal: r.id, salt: r.salt, text: r.text };
 }
 
 export async function stampId(payload, sig) {

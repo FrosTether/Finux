@@ -10,6 +10,10 @@ It ships with:
 - **A verify page** at `/` and `/v/<stamp id>`, where anyone can sign a block or a Mandela entry.
 - **A King Says plugin** (`plugin/kingsays-temporal.js`): one script tag adds a "Sign UTC Block" panel under the Launch Shift button.
 - **The Mandela log**: signed "I remember this differently" entries, grouped by topic, append-only.
+- **fOTR encryption**: the text of a stamp or memory can be sealed so only the signer and chosen readers can read it, while its time proof stays public.
+- **Plain or FrostQore keys**: sign with a plain Ed25519 key (no account) or a post-quantum ML-DSA-87 key, the key type FrostQore uses.
+- **A standalone verifier** (`verify.mjs`): anyone can check a stamp's time without trusting the beacon.
+- **The Time Travelers Portal** (`portal/index.html`): the new King Says front page, with free signing and paid API keys for companies.
 
 > This project detects and records proofs. It does not make time travel possible, and the Mandela log does not change the past.
 
@@ -90,6 +94,36 @@ npm test
 ```
 
 Deploy (needs a Cloudflare account): `npm run deploy`. Settings are in `worker/wrangler.toml`.
+
+## Encryption (fOTR seal)
+
+Tick "Encrypt with fOTR" and the text never reaches the beacon. Your device:
+
+1. Makes an fOTR identity the first time (ML-KEM-1024 + X25519, the same key layout and fingerprint as `crates/qoin-fotr` in FrostQore).
+2. Picks a fresh content key, encrypts the padded text with XChaCha20 and tags it with SHA3, using fOTR v2's key derivation (`FOTR2/` labels).
+3. Wraps that key to you and up to 4 readers with a hybrid ML-KEM-1024 + X25519 exchange, so breaking it needs both broken.
+4. Publishes only the sealed copy and a commitment to the text.
+
+The stamp's time proof doesn't change. Later the signer can **reveal** the text; anyone can check it matches the commitment that was public from the start. Readers share their fOTR ID (2134 characters) to be sealed to.
+
+This is a one-shot (offline) use of fOTR's building blocks, not the interactive fOTR channel: there is no ratchet, and because stamps are signed, sealed stamps are not deniable. Neither fOTR nor this seal has had an outside review yet.
+
+## Check a stamp yourself
+
+No account, no frostchain or FrostQore key, nothing to install beyond Node:
+
+```bash
+node verify.mjs <stamp id>
+```
+
+It fetches only public data and recomputes the stamp id, the signer's signature, the block hashes, the witness signatures, the chain links for a time-slip claim, and any reveal.
+
+## Plans
+
+- **Free:** read and verify everything; sign up to 30 stamps an hour per network.
+- **Company:** an API key for commercial use, up to 600 stamps a minute. Keys are issued automatically after a Stripe payment and switched off if the subscription ends. Only a hash of each key is stored. See [API-TERMS.md](API-TERMS.md).
+
+Turning sales on needs three settings on the Worker: `CHECKOUT_URL` (a Stripe Payment Link whose success page is `https://king-says.surge.sh/?session_id={CHECKOUT_SESSION_ID}`), `COMPANY_PRICE` (shown on the portal), and the secret `STRIPE_WEBHOOK_SECRET` (for a webhook to `/beacon/api/stripe/webhook` sending `checkout.session.completed` and `customer.subscription.deleted`).
 
 ## Contributing
 
