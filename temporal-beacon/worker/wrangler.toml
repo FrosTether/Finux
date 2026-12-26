@@ -20,7 +20,7 @@ BASE_PATH = "/beacon"
 # Public drand randomness (quicknet) mixed into every block. "" turns it off.
 DRAND_URL = "https://drand.cloudflare.com/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/latest"
 # Browser copy of src/pq.js, from a pinned commit, served only if its SHA-256 matches.
-PQ_SRC = "https://cdn.jsdelivr.net/gh/FrosTether/Finux@COMMIT/temporal-beacon/worker/src/pq.js"
+PQ_SRC = "https://cdn.jsdelivr.net/gh/FrosTether/Finux@57b4fe61834e4d90a3d27b6a5b2ecb9dfdbb390e/temporal-beacon/worker/src/pq.js"
 PQ_SHA256 = "27a5becd3d1a1b08f0536a43124a02a9738b02560cf28d5301ee36293954315d"
 # Company keys. Leave CHECKOUT_URL empty until sales are on. STRIPE_WEBHOOK_SECRET is a secret, not a var.
 CHECKOUT_URL = ""
