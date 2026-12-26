@@ -44,7 +44,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--muted)}pre{white-spac
       <option value="ML-DSA-87">FrostQore key (ML-DSA-87, post-quantum)</option>
     </select>
   </div>
-  <label class="note" style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><input id="seal" type="checkbox" style="flex:0;width:20px;height:20px"> Encrypt with fOTR: only you and your readers can read the text. The time proof stays public.</label>
+  <label class="note" style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><input id="seal" type="checkbox" style="flex:0 0 auto;width:20px;height:20px;padding:0;margin:0"> Encrypt with fOTR: only you and your readers can read the text. The time proof stays public.</label>
   <textarea id="readers" rows="2" placeholder="Readers' fOTR IDs, one per line (optional, up to 4)" style="width:100%;background:#000;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;display:none"></textarea>
   <div class="note" id="myid" style="margin-top:8px"></div>
 </section>

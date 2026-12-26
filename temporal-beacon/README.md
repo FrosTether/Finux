@@ -36,7 +36,7 @@ What it can't rule out: a witness that is running with a fake clock from the sta
 
 ## API
 
-Live at **https://temporal.finux.tech/beacon** (verify page) and `https://temporal.finux.tech/beacon/api/...`. Block 0 was sealed on 2026-12-26 at 20:46 UTC.
+Live at **https://temporal.finux.tech/portal** (Time Travelers Portal), **https://temporal.finux.tech/beacon** (verify page) and `https://temporal.finux.tech/beacon/api/...`. Block 0 was sealed on 2026-12-26 at 20:46 UTC.
 
 | Method | Path | What it does |
 |---|---|---|
@@ -124,7 +124,7 @@ It fetches only public data and recomputes the stamp id, the signer's signature,
 - **Free:** read and verify everything; sign up to 30 stamps an hour per network.
 - **Company:** an API key for commercial use, up to 600 stamps a minute. Keys are issued automatically after a Stripe payment and switched off if the subscription ends. Only a hash of each key is stored. See [API-TERMS.md](API-TERMS.md).
 
-Turning sales on needs three settings on the Worker: `CHECKOUT_URL` (a Stripe Payment Link whose success page is `https://king-says.surge.sh/?session_id={CHECKOUT_SESSION_ID}`), `COMPANY_PRICE` (shown on the portal), and the secret `STRIPE_WEBHOOK_SECRET` (for a webhook to `/beacon/api/stripe/webhook` sending `checkout.session.completed` and `customer.subscription.deleted`).
+Turning sales on needs three settings on the Worker: `CHECKOUT_URL` (a Stripe Payment Link whose success page is `https://temporal.finux.tech/portal?session_id={CHECKOUT_SESSION_ID}`), `COMPANY_PRICE` (shown on the portal), and the secret `STRIPE_WEBHOOK_SECRET` (for a webhook to `/beacon/api/stripe/webhook` sending `checkout.session.completed` and `customer.subscription.deleted`).
 
 ## Contributing
 

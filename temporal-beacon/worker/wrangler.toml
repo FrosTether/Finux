@@ -29,4 +29,7 @@ COMPANY_PRICE = ""
 OTS_CALENDAR = "https://a.pool.opentimestamps.org"
 
 # Live at temporal.finux.tech/beacon (a route in front of the Temporal site).
-routes = [{ pattern = "temporal.finux.tech/beacon*", zone_name = "finux.tech" }]
+routes = [
+  { pattern = "temporal.finux.tech/beacon*", zone_name = "finux.tech" },
+  { pattern = "temporal.finux.tech/portal*", zone_name = "finux.tech" },
+]
