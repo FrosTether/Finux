@@ -177,7 +177,7 @@ input[type=datetime-local]{color-scheme:dark;margin-top:10px}
         <ul>
           <li>Read every block and verify any stamp</li>
           <li>Sign up to 30 stamps an hour</li>
-          <li>Mandela log and fOTR encryption</li>
+          <li><a href="/mandela">Mandela log</a> and fOTR encryption</li>
         </ul>
       </div>
       <div class="plan">
@@ -315,6 +315,7 @@ async function loadMine() {
   if (mine) return mine;
   if (!window.TemporalBeacon) throw new Error("Signer still loading. Try again in a second.");
   mine = await TemporalBeacon.myEntries();
+  mine.entries = mine.entries.filter(e => !e.topic);
   return mine;
 }
 const dayOf = (e) => (e.target || e.arrival).slice(0, 10);
@@ -349,7 +350,7 @@ function entryRow(e, canEdit) {
   box.append(el("div", "m", e.sealed ? (text ? text + " (sealed, opened on this device)" : "Sealed with fOTR") : (text || "(empty)")));
   const meta = [];
   if (e.signer_name) meta.push('traveler name "' + e.signer_name + '" (not proof of identity)');
-  if (e.topic) meta.push("Mandela log: " + e.topic);
+
   if (e.revises) meta.push("an edit of an earlier entry");
   if (e.edited) meta.push("edited since; the original stays on record");
   if (meta.length) box.append(el("div", "t", meta.join(" · ")));
@@ -375,6 +376,7 @@ async function showDay(key) {
     } else {
       entries = (await fetch(BEACON + "/api/day/" + key).then((r) => r.json())).entries || [];
     }
+    entries = entries.filter(e => !e.topic);
     if (!entries.length) list.append(el("p", "note", "Nothing signed or aimed at this day yet."));
     entries.forEach((e) => list.append(entryRow(e, canEdit)));
   } catch (e) { list.append(el("p", "note", e.message)); }
@@ -430,9 +432,10 @@ if (sess) {
 </script>
 <script src="/beacon/plugin.js" data-api="/beacon" data-auto="off"></script>
 <script>
-// The beacon panel (hash from your time, fOTR encryption, Mandela log) sits under Launch Shift.
+// The beacon panel (hash from your time, fOTR encryption) sits under Launch Shift.
 TemporalBeacon.config.api = BEACON;
 TemporalBeacon.init({ target: $("launch") });
+document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".kst-m").forEach(panel => panel.remove()));
 </script>
 </body>
 </html>
