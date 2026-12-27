@@ -2,6 +2,13 @@ name = "temporal-beacon"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
+routes = [
+  { pattern = "temporal.finux.tech/", zone_name = "finux.tech" },
+  { pattern = "temporal.finux.tech/beacon*", zone_name = "finux.tech" },
+  { pattern = "temporal.finux.tech/portal*", zone_name = "finux.tech" },
+  { pattern = "temporal.finux.tech/mandela*", zone_name = "finux.tech" },
+]
+
 # Backup clock. The Durable Object alarm seals blocks every minute on its own.
 [triggers]
 crons = ["* * * * *"]
@@ -27,9 +34,3 @@ CHECKOUT_URL = ""
 COMPANY_PRICE = ""
 # Hourly Bitcoin anchor through OpenTimestamps. "" turns it off.
 OTS_CALENDAR = "https://a.pool.opentimestamps.org"
-
-# Live at temporal.finux.tech/beacon (a route in front of the Temporal site).
-routes = [
-  { pattern = "temporal.finux.tech/beacon*", zone_name = "finux.tech" },
-  { pattern = "temporal.finux.tech/portal*", zone_name = "finux.tech" },
-]

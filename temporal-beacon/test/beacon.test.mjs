@@ -236,3 +236,54 @@ day = (await call("/api/day/2026-12-26")).body;
 assert.ok(day.entries.some((e) => e.id === presentId));
 assert.equal((await call("/api/day/2026-13-01")).status, 400);
 console.log("calendar tests passed");
+
+// Time traveler uses recorded windows, including a delayed seal.
+import worker from "../worker/src/index.js";
+const path = "/api/v1/travel";
+const travel = async (suffix = "") => (await call(path + suffix)).body;
+assert.equal((await travel("?height=0")).block.hash, b0.hash);
+assert.equal((await travel("?at=" + b0.from)).block.height, 0);
+assert.equal((await travel("?at=" + b0.to)).block.height, 1);
+assert.equal((await travel("?at=1970-01-01T00:00:00Z")).mode, "before_genesis");
+assert.equal((await travel("?at=2099-01-01T00:00:00Z")).block, null);
+for (const bad of ["at=2027-02-29T00:00:00Z","at=foo","height=-1","height=0&height=1","height=1&at=now","x=1"])
+  assert.equal((await call(path + "?" + bad)).status, 400);
+assert.equal((await call(path, {})).status, 405);
+const start = (await travel()).block;
+assert.equal((await travel("?at=" + start.to)).mode, "pending");
+advance(600);
+const delayed = await travel("?at=" + new Date(clock - 120000).toISOString());
+assert.equal(delayed.previous, start.height);
+assert.equal(delayed.next, null);
+assert.equal(delayed.block.height, start.height + 1);
+const original = await b.store.get("b:0");
+await b.store.put("b:0", { ...original, entropy: "bad" });
+assert.equal((await call(path + "?height=0")).status, 503);
+await b.store.put("b:0", original);
+for (const route of ["/", "/beacon/verify", "/mandela", "/beacon/v/" + "0".repeat(64)]) {
+  const html = await (await worker.fetch(new Request("https://example.org" + route), { BASE_PATH: "/beacon" })).text();
+  assert.equal(html.includes('id="mbtn"'), route === "/mandela");
+  assert.equal(html.includes('id="jump"'), route !== "/mandela");
+  assert.ok(html.includes('id="go"'));
+  new Function(html.split("<script>")[1].split("</script>")[0]);
+}
+console.log("travel and page tests passed");
+
+// Exercise the rendered controls through the Worker with an in-memory DOM.
+import vm from "node:vm";
+const env = { BASE_PATH: "/beacon", BEACON: { idFromName: x => x, get: () => b } };
+const request = route => worker.fetch(new Request("https://example.org" + route), env);
+const home = await (await request("/")).text();
+const nodes = Object.fromEntries([...home.matchAll(/ id="(\w+)"/g)].map(m => [m[1], {}]));
+const document = { getElementById: id => nodes[id], createElement: () => ({}), head: { appendChild() {} } };
+vm.runInNewContext(home.split("<script>")[1].split("</script>")[0],
+  { document, fetch: request, location: { pathname: "/" }, setInterval() {} });
+await nodes.live.onclick();
+assert.match(nodes.result.textContent, /Verified by the beacon/);
+await nodes.prev.onclick();
+assert.match(nodes.result.textContent, new RegExp("Block #" + start.height + " "));
+await nodes.next.onclick();
+nodes.utc.value = "2099-01-01T12:00";
+await nodes.jump.onsubmit({ preventDefault() {} });
+assert.match(nodes.result.textContent, /Projection/);
+console.log("traveler controls passed");

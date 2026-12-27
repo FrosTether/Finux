@@ -7,7 +7,7 @@ Every UTC minute the beacon seals a block: a hash chained to the block before, m
 It ships with:
 
 - **The API** (`worker/`): a Cloudflare Worker with one Durable Object that keeps the chain in order.
-- **A verify page** at `/` and `/v/<stamp id>`, where anyone can sign a block or a Mandela entry.
+- **A verify page** at `/` and `/beacon/v/<stamp id>`. Sign memories separately at `/mandela`.
 - **A King Says plugin** (`plugin/kingsays-temporal.js`): one script tag adds a "Sign UTC Block" panel under the Launch Shift button.
 - **The Mandela log**: signed "I remember this differently" entries, grouped by topic, append-only.
 - **fOTR encryption**: the text of a stamp or memory can be sealed so only the signer and chosen readers can read it, while its time proof stays public.
@@ -33,6 +33,20 @@ It ships with:
 - Once an hour the block hash is anchored to Bitcoin through OpenTimestamps (`GET /api/anchor/:height` returns the `.ots` file), so the witness can't quietly rewrite old blocks or slip a stamp into one later.
 
 What it can't rule out: a witness that is running with a fake clock from the start. Anchors and drand rounds are the outside checks on that.
+
+## Virtual time traveler
+
+GET /beacon/api/v1/travel returns the latest signed block. Use one selector to replay a window.
+
+- `?height=0` selects genesis.
+- `?at=2026-12-27T09:00:00Z` selects the window containing a UTC instant, including its start and excluding its end. Optional milliseconds use three digits.
+- Follow previous and next as height selectors. Null marks the edge of recorded history.
+
+The Worker checks the selected hash, witness signature, stamp count and root, and previous hash link. A replay shows the entire sealed window, including stamps later in that window. This does not reconstruct external events. Use an independently trusted witness key for independent verification.
+
+Responses without blocks distinguish before_genesis, pending and projection. Future queries return a time difference in milliseconds (offset_ms), with no proof. Invalid queries return 400, missing heights 404, unsupported methods 405 and failed block checks 503.
+
+Deploy from temporal-beacon with npm run deploy to the existing temporal-beacon Worker in the finux.tech account. Preserve its BEACON binding and main object. Compare /beacon/api/witness and an existing block before and after deployment. Check the root, /mandela, /portal and a known /beacon/v/ link.
 
 ## API
 

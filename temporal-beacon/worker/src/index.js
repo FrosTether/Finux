@@ -7,6 +7,7 @@ import {
   verifySig, signEd25519, newWitnessKey, importWitness, verdict, topicSlug,
   commitOf, revealPayload, isHex64,
 } from "./core.js";
+import { travel } from "./travel.js";
 import { PAGE } from "./page.js";
 import { PORTAL } from "./portal.js";
 import { claimHandle, getHandle, handleOf, indexStamp, handleSlug, pubKey, hasTimeSlip } from "./handles.js";
@@ -53,12 +54,12 @@ export default {
     const url = new URL(req.url);
     const base = (env.BASE_PATH || "").replace(/\/$/, "");
     let path = url.pathname;
-    if (base && path.startsWith(base)) path = path.slice(base.length) || "/";
+    if (base && (path === base || path.startsWith(base + "/"))) path = path.slice(base.length) || "/";
     if (path === "/portal" || path === "/portal/") {
       return new Response(PORTAL, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     }
-    if (path === "/" || path === "/verify" || path.startsWith("/v/")) {
-      return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", ...CORS } });
+    if (path === "/" || /^\/mandela\/?$/.test(path) || path === "/verify" || path.startsWith("/v/")) {
+      return new Response(PAGE(path.startsWith("/mandela"), base), { headers: { "content-type": "text/html; charset=utf-8", ...CORS } });
     }
     if (path === "/pq.js") return servePq(env);
     if (path === "/plugin.js") {
@@ -246,6 +247,7 @@ export class Beacon {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/$/, "") || "/";
     try {
+      if (p === "/api/v1/travel") return await travel(this, req, json);
       if (p === "/tick") return json({ ok: true, head: await this.head() });
 
       if (p === "/api/witness") {
@@ -397,7 +399,7 @@ export class Beacon {
         });
       }
 
-      return json({ error: "not found", endpoints: ["GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/signer/:pub", "GET /api/day/:YYYY-MM-DD", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "POST /api/reveal", "GET /api/plans", "POST /api/handle", "GET /api/handle/:name", "GET /api/keys/claim?session_id=", "GET /api/keys/me", "POST /api/stripe/webhook", "GET /api/anchor/:height"] }, 404);
+      return json({ error: "not found", endpoints: ["GET /api/v1/travel", "GET /api/latest", "GET /api/block/:height", "GET /api/hash/:hash", "GET /api/chain?from=&to=", "POST /api/stamp", "GET /api/stamp/:id", "GET /api/signer/:pub", "GET /api/day/:YYYY-MM-DD", "GET /api/witness", "GET /api/mandela/topics", "GET /api/mandela/:topic-slug", "POST /api/reveal", "GET /api/plans", "POST /api/handle", "GET /api/handle/:name", "GET /api/keys/claim?session_id=", "GET /api/keys/me", "POST /api/stripe/webhook", "GET /api/anchor/:height"] }, 404);
     } catch (e) {
       return json({ error: "server error", detail: String(e && e.message || e) }, 500);
     }
