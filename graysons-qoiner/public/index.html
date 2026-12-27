@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grayson’s Qoiner: your .frostchain name, wallet and avatar</title>
+<meta name="description" content="Make a .frostchain name, a FrostQoin receive address and a Lucia or Jason avatar on your own device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%23007f92'/%3E%3Cpath d='M18 7v22M8.5 12.5l19 11M27.5 12.5l-19 11' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/_/style.css"></head>
+<body><header><a class="brand" href="/">Grayson’s Qoiner</a><nav aria-label="Finux"><a href="https://me.finux.tech/">Names</a><a href="/frostgta">FrostGTA</a><a href="https://finux.tech/">Finux</a></nav></header>
+<main>
+<div class="intro"><h1>Your name, wallet and avatar on Frostchain</h1>
+<p>Everything is made on this device. Your private keys, face and game save are never uploaded.</p></div>
+
+<aside aria-label="Your identity"><div class="card">
+<img id="cardFace" class="face" alt="">
+<div class="cardText"><p class="who" id="cardName">you<span>.frostchain</span></p>
+<p class="balance"><b>0</b> QOIN</p><p class="hint">Frostchain’s main network isn’t open, so there is no balance to check yet.</p>
+<p class="label">Receive address</p><code id="cardAddress">Made with your wallet</code>
+<button type="button" class="quiet small" id="copy" hidden>Copy address</button></div></div></aside>
+
+<div class="steps">
+<section aria-labelledby="h1"><h2 id="h1"><span>1</span> Choose a name</h2>
+<label for="name">Name</label>
+<div class="name"><input type="text" id="name" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="free"><span>.frostchain</span></div>
+<p id="free" class="hint" role="status">Lowercase letters, numbers and hyphens. You get one name, and it can’t be changed later.</p>
+</section>
+
+<section aria-labelledby="h2"><h2 id="h2"><span>2</span> Make your wallet</h2>
+<div id="makeBox">
+<p>You get two locked files. The <b>wallet file</b> holds your identity and addresses and can’t spend. The <b>vault file</b> holds the only keys that can spend, and belongs in Grayson’s Vault.</p>
+<label for="password">Password for the wallet file</label><input type="text" id="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+<label for="spend">A different password for the vault file</label><input type="text" id="spend" autocomplete="off" autocapitalize="none" spellcheck="false">
+<p class="hint">Write both down and keep them away from the files. Nobody can reset them. <button type="button" class="link" id="suggest">Suggest new ones</button></p>
+<button type="button" id="make">Make my wallet</button>
+<details><summary>I already have a wallet file</summary>
+<label for="file">Wallet file</label><input type="file" id="file" accept="audio/*,.wav,.opus,.ogg">
+<label for="filePassword">Its password</label><input type="password" id="filePassword" autocomplete="off">
+<button type="button" class="quiet" id="open">Open it</button>
+<p class="hint">If your file opens with a passkey, use it at <a href="https://me.finux.tech/">me.finux.tech</a>, where the passkey was made.</p></details>
+</div>
+<p id="walletStatus" role="status"></p>
+<div id="files" hidden>
+<p><button type="button" id="saveWallet">Save wallet file</button><button type="button" id="saveVault">Save vault file</button></p>
+<label class="choice"><input type="checkbox" id="kept"> I saved both files and wrote down both passwords</label>
+</div>
+<div id="claimBox" hidden>
+<div id="claimAsk"><h3>Take your name</h3>
+<p>This publishes your name, FrostQoin address, Wownero address and public keys on <a href="https://me.finux.tech/">me.finux.tech</a>. It’s permanent. That site holds the name until Frostchain nodes are running.</p></div>
+<p class="notice"><b>The Wownero address is real.</b> Money sent to it is real money, and only your vault file can spend it. This page is new and hasn’t been independently checked.</p>
+<button type="button" id="claim" disabled>Take this name</button><p id="claimStatus" role="status"></p>
+</div>
+<p class="hint">FrostQoin addresses may change before the main network opens. Sending and payments are off.</p>
+</section>
+
+<section aria-labelledby="h3"><h2 id="h3"><span>3</span> Make your avatar</h2>
+<div class="avatar"><img id="portrait" class="face" alt="">
+<div>
+<fieldset class="pick"><legend>Start from</legend><label><input type="radio" name="who" value="lucia" checked> Lucia</label><label><input type="radio" name="who" value="jason"> Jason</label></fieldset>
+<div id="colours"></div></div></div>
+<details id="scanBox"><summary>Shape it with a face scan (optional)</summary>
+<p>The scan measures seven proportions, such as eye spacing, and rounds each to one of five steps. It runs on this device. Pictures aren’t saved or sent, and your face is never used as a key or password. Scan only your own face.</p>
+<label class="choice"><input type="checkbox" id="consent"> I agree to have my face measured on this device</label>
+<button type="button" id="scan" disabled>Use the camera</button><button type="button" class="quiet" id="photo" disabled>Use a photo</button><input type="file" id="photoFile" accept="image/*" hidden>
+<div id="cameraBox" hidden><video id="video" playsinline muted></video><button type="button" class="quiet" id="stop">Stop</button></div>
+<p id="scanStatus" role="status"></p></details>
+<details><summary>Adjust the face by hand</summary><div id="sliders"></div><button type="button" class="quiet" id="resetFace">Reset the face</button></details>
+</section>
+
+<section aria-labelledby="h4"><h2 id="h4"><span>4</span> Put it in a GTA VI save</h2>
+<p>Qoiner makes a copy of your story save with cash and checking at $0. A save can only use faces the game already has, so choose one of those for the game. Your portrait stays on your identity card.</p>
+<p class="notice">No edited save from Qoiner has been loaded on a console yet. Keep your original.</p>
+<p><button type="button" id="chooseSave">Choose a save</button><button type="button" class="quiet" id="practice">Try a practice save</button><input type="file" id="saveFile" hidden></p>
+<div id="slotBox" hidden><label for="slot">Slot</label><select id="slot"></select>
+<div id="keyBox" hidden><label for="key">Your game-format key file</label><input type="file" id="key"><p class="hint">Xbox and PC saves are encrypted. Qoiner doesn’t include the key and can’t get it for you.</p></div>
+<button type="button" id="openSlot">Open this slot</button></div>
+<p id="saveStatus" role="status"></p>
+<div id="editBox" hidden>
+<table><thead><tr><th scope="col">Balance</th><th scope="col">Now</th><th scope="col">In the copy</th></tr></thead><tbody id="money"></tbody></table>
+<div id="lookBox"><label for="lookFind">In-game look for <span id="lookWho"></span></label><input type="search" id="lookFind" placeholder="Search looks" autocomplete="off"><select id="look" size="6" aria-label="In-game look"></select>
+<p class="hint">“Tested” and “players say it works” are Save Garage’s labels. The rest are untested and may look wrong in the game.</p></div>
+<p id="lookProblem" class="hint" hidden></p>
+<div id="formatBox"><label for="format">Save it as</label><select id="format"></select></div>
+<button type="button" id="makeSave">Make the $0 copy</button><p id="makeStatus" role="status"></p></div>
+</section>
+
+<section aria-labelledby="h5"><h2 id="h5"><span>5</span> Save your identity card</h2>
+<p>A public file that links your name, address and avatar, signed with your identity. It also names the save you made. It has no keys that can spend, sign or read messages.</p>
+<button type="button" id="saveCard" disabled>Save identity card</button><button type="button" class="quiet" id="savePortrait">Save portrait</button>
+<p id="cardStatus" role="status">Take your name first.</p>
+<details><summary>Check someone’s card</summary><label for="checkFile">Identity card</label><input type="file" id="checkFile" accept=".json,application/json"><p id="checkStatus" role="status"></p></details>
+</section>
+</div></main>
+<footer><p>Qoiner’s save tools are an unofficial modified version of Save Garage, not made, checked or supported by NotHGM. Independent of Rockstar Games, Take-Two and Microsoft.</p>
+<p>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage">https://github.com/NotHGM/save-garage</a>)</p>
+<p>GPL v3 with the additional terms in <a href="/_/NOTICE">NOTICE</a>. <a href="/_/LICENSE">Licence</a>, <a href="/_/CREDITS">credits</a>, <a href="/_/source">source</a>.</p></footer>
+<script type="module" src="/_/app.js"></script></body></html>

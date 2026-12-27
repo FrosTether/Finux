@@ -1,0 +1,38 @@
+{
+  "wownero": "Wo3YvSv2rqk4TswCUpHHwzE4kc9HxvZax3mcHZBtC56Ge6XcSkej5JXE9kY6DFgU19hG5LU2PjE9khf4SXXyfGHn1xkzYoWsk",
+  "addresses": [
+    {
+      "curveKey": "050909090909090909090909090909090909090909090909090909090909090909",
+      "identitySeed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "lock": "f53555218a42f622aed4c128ec16acc3f863233f8bf8744433cff1d1cb568f90",
+      "identityHash": "de9ed383d7ef376eeabf9a14d3ed51b3a9d1daff73ec32b5305668e529b055e4",
+      "fotrId": "FR-VUHF-92YR-XWVQ-XUPZ",
+      "address": "frEE3uCKGU9iAphphAxem3Vu3RnZD2MqZLSvw6HBtExuR1mc3Z4Fw5GAGmnXDF5yY8EfcNhxnh1EB9UvsjzZ8xWj1jmqCHX6p"
+    },
+    {
+      "curveKey": "05ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "identitySeed": "0101010101010101010101010101010101010101010101010101010101010101",
+      "lock": "160668d21d9b7da448513a846ca52e2861848d515e22523269a6e4fef618806b",
+      "identityHash": "9c047c150d72949dbb53797ed70e7527550f969984687dc681d097e2a7cecad5",
+      "fotrId": "FR-MJ49-S7AF-GCCB-VGUM",
+      "address": "frCJurQFeMYN1tAZL5XiMA8inhRV5vVPoEkQxnBUcw2XNUqctbbhUfjRrmEnXERrPXLbY9j9HkrKyN3BPXaixpkm2k1LrPHsF"
+    }
+  ],
+  "wowneroKeys": [
+    {
+      "spend": "0707070707070707070707070707070707070707070707070707070707070707",
+      "view": "39bf85c2017bdfe62aef5f97831a7d4e47f102ebc87a8ca16dd4b4c5fc6c4d08",
+      "address": "Wo4nvcpZRp7Nj1EvgZDFATecSbcHLgsPeBAuj1akshDQXSwc3JZdeNUipP3vWR7gPXWLnBcf2XM1gfw5WHS8eCeD36KSirfcr"
+    },
+    {
+      "spend": "ecd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010",
+      "view": "8f368706106c9b6bc7d8e3def8aa18840f2e605e3ca5495fb99f7fc64260b503",
+      "address": "Wo3psjU5eCdJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJDFruNgdEPaXmUgeuuZ8z5Fcua5UYv2F1dvi3Hd4QcLB24nwyNZYk"
+    },
+    {
+      "spend": "fd2c0cc339b06e3ea177fac0a0a9f7f2288c8350f182e65c477bf4cabb7f2f05",
+      "view": "4b87c140e9f56064cc44bb79e0cf9f77167519155262510387b1ddb1a68da900",
+      "address": "Wo43B3Grg37Mw4Zx91wAYV9XfgFkhS7WEReUFgmAyfzzh4m9L74yawGQWfpw7SrnoXW4BDjNBaatq5MihwhhAgUA2ZM6DPqcN"
+    }
+  ]
+}

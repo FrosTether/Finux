@@ -1,0 +1,43 @@
+/* The colours are the ones Frostchain names (me.finux.tech) uses, in light and dark. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1720);--ink:light-dark(#10202b,#eaf4f8);--soft:light-dark(#4a606d,#a6bcc7);--line:light-dark(#b9cbd4,#34505f);--field:light-dark(#fff,#122531);--go:light-dark(#00607a,#7fdcf2);--on-go:light-dark(#fff,#06202a);--ice:light-dark(#d8f1f8,#12313e);--bad:light-dark(#a3261b,#ffb0a4)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+header{background:var(--ice);padding:8px max(5vw,16px);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 24px}
+header a{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.brand{font-weight:700}nav{display:flex;gap:20px;font-size:15px}nav a:hover{text-decoration:underline}
+main{max-width:1120px;margin:auto;padding:32px max(4vw,16px) 56px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 56px;align-items:start}
+.intro{grid-column:1/-1;max-width:720px;margin-bottom:8px}.steps{grid-column:1;grid-row:2}aside{grid-column:2;grid-row:2;position:sticky;top:24px;margin-top:32px}
+h1{font-size:clamp(32px,5.5vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px;display:flex;gap:12px;align-items:center}h2 span{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ice);font-size:16px;display:grid;place-items:center}
+h3{font-size:18px;margin:28px 0 4px}p{margin:10px 0}
+section{padding:32px 0;border-bottom:1px solid var(--line)}section:last-child{border:0}
+.hint{color:var(--soft);font-size:15px}a{color:var(--go)}
+.notice{background:var(--ice);padding:12px 16px;border-radius:10px}
+label,legend{display:block;font-weight:600;margin:18px 0 6px;padding:0}
+input[type=text],input[type=password],input[type=search],input[type=file],select{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px}
+select[size]{margin-top:8px;padding:4px}select option{padding:6px 8px}
+#password,#spend,code{font-family:ui-monospace,monospace;font-size:16px}
+.name{display:flex;align-items:center;gap:8px}.name span{color:var(--soft);flex:none}
+fieldset{border:0;padding:0;margin:0 0 18px}fieldset legend{margin-top:0}
+.pick label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 20px 0 0;font-weight:400}input[type=radio],input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--go);margin:0}
+.swatches{display:flex;flex-wrap:wrap;gap:4px}.swatches label{margin:0;position:relative;width:44px;height:44px;cursor:pointer}.swatches input{position:absolute;inset:0;width:44px;height:44px;opacity:0;cursor:pointer}.swatches svg{display:block;width:44px;height:44px;border-radius:50%}
+.swatches input:checked+svg{outline:3px solid var(--go);outline-offset:-3px}.swatches input:focus-visible+svg{outline:3px solid var(--ink);outline-offset:1px}
+.choice{display:flex;gap:10px;align-items:center;font-weight:400;margin:8px 0 0;min-height:44px}
+button{font:inherit;font-weight:600;min-height:48px;padding:10px 20px;border-radius:10px;border:1px solid var(--go);background:var(--go);color:var(--on-go);cursor:pointer;margin:12px 8px 0 0}
+button.quiet{background:none;color:var(--go)}button.small{font-size:15px;min-height:44px;padding:6px 14px}button:disabled{opacity:.45;cursor:default}
+button.link{border:0;background:none;color:var(--go);padding:0 4px;margin:0;min-height:32px;font-size:15px;text-decoration:underline}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.face{display:block;width:100%;aspect-ratio:5/6;border-radius:14px;background:var(--ice)}
+.card{border:1px solid var(--line);border-radius:18px;padding:16px}.cardText{padding:12px 4px 0}.card p{margin:0 0 8px}
+.who{font-size:22px;font-weight:700;overflow-wrap:anywhere;line-height:1.2}.who span{font-weight:400;color:var(--soft)}
+.balance b{font-size:30px;line-height:1;font-variant-numeric:tabular-nums}.label{font-weight:600;font-size:15px}.card code{display:block;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:var(--soft)}
+.avatar{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:28px;align-items:start}
+.slider{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center;min-height:44px}.slider label{margin:0;font-weight:400}input[type=range]{width:100%;accent-color:var(--go);height:32px}
+video{display:block;width:100%;max-width:420px;border-radius:14px;transform:scaleX(-1);background:var(--ice);margin-top:12px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:9px 8px 9px 0;border-bottom:1px solid var(--line)}th:not(:first-child),td:not(:first-child){text-align:right}
+details{margin-top:16px}summary{cursor:pointer;min-height:44px;padding-top:9px;color:var(--go);font-weight:600}
+[role=status]{min-height:1.55em;overflow-wrap:anywhere}.bad{color:var(--bad)}
+footer{border-top:1px solid var(--line);padding:24px max(5vw,16px) 48px;color:var(--soft);font-size:14px}footer p{max-width:900px;margin:6px 0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:860px){main{display:block}aside{position:static;margin:16px 0 0}.card{display:grid;grid-template-columns:112px 1fr;gap:16px}.cardText{padding:0}}
+@media(max-width:480px){.avatar{grid-template-columns:1fr;gap:16px}.avatar .face{max-width:220px}.card{grid-template-columns:88px 1fr}}

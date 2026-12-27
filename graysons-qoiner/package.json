@@ -1,0 +1,22 @@
+{
+  "name": "graysons-qoiner",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/unit.test.mjs test/save.test.mjs",
+    "test:browser": "node test/browser.mjs"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1",
+    "@noble/post-quantum": "0.8.1",
+    "@vladmandic/face-api": "1.7.15",
+    "pyodide": "314.0.8"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
