@@ -1,0 +1,18 @@
+# FOTA/1 update check for one product. Instance name = product, e.g.
+#   systemctl enable --now fota-update@frostbox.timer
+# Edit /etc/fota/%i.env to set FOTA_MANIFEST and FOTA_HEALTH.
+[Unit]
+Description=FOTA update check for %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/fota/%i.env
+ExecStart=/usr/bin/python3 /opt/fota/fota.py apply --root /var/lib/fota/%i --product %i --manifest ${FOTA_MANIFEST} --health ${FOTA_HEALTH}
+# A refused update (exit 2) is normal when nothing new is out.
+SuccessExitStatus=2
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/fota/%i
