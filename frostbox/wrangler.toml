@@ -1,0 +1,25 @@
+name = "frostbox"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Memory, per-number default AI and webhook de-duplication.
+# Create with: npx wrangler kv namespace create FROSTBOX   then paste the id here.
+[[kv_namespaces]]
+binding = "FROSTBOX"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+DEFAULT_PROVIDER = "grok"
+# Your own cell number(s), comma separated, E.164. Only these get AI answers.
+OWNER_NUMBERS = ""
+# Off by default. Set to "true" and bind the TRAINING bucket below to keep your own exchanges for Frozen AI.
+TRAINING_OPT_IN = "false"
+
+# [[r2_buckets]]
+# binding = "TRAINING"
+# bucket_name = "frostbox-training"
+
+# Secrets (set with `npx wrangler secret put NAME`, never in this file):
+#   INKBOX_API_KEY, INKBOX_PHONE_NUMBER_ID, INKBOX_WEBHOOK_SECRET, FROSTBOX_ADMIN_TOKEN
+#   XAI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY   (any you have)
+# Optional model overrides: GROK_MODEL, OPENAI_MODEL, CLAUDE_MODEL, GEMINI_MODEL
