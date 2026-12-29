@@ -1,0 +1,72 @@
+Save Garage
+Copyright (C) 2026 NotHGM
+https://github.com/NotHGM/save-garage
+
+Save Garage is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License version 3 (see LICENSE), together with the additional terms below. It comes with no warranty.
+
+Save Garage includes work by others under the same licence: gta6-save-editor by CoreyLyu76, which Save Garage started
+from (the local service, the money editor and the GarlicSaves client), GarlicTransfer by earthonion (the PS5 Data
+Transfer code in vendor/poc and the GarlicSaves sign-in flow), GTA-VI-61-CheatCodes-Unlocker (formerly
+GTA-VI-Early-Cheats) by EizoVoid (the cheat mapping in engine/cheatdata.py), and ViceHex by spk-c (parts of
+engine/platforms.py, adapted from its engine/victory_save.py). It also includes code ported from gta6-ps5-to-victory by
+Noamb15 under the MIT License (in engine/xboxsave.py, which carries that licence's notice, and the slot files of
+engine/platforms.py). The app links to xbox-cloud-save-downloader by ardax12 (MIT) but doesn't include it. See
+CREDITS.md. Their copyright stays with them.
+
+
+ARTWORK, IMAGES, FONTS AND ICONS (not covered by the GPL)
+
+The GTA VI artwork in ui/art, assets/banner-art.jpg and the README banner (assets/banner.png), the screenshots in
+assets/screens, and the weapon and vehicle pictures in ui/art/weapons and ui/art/vehicles show Grand Theft Auto VI and
+are (c) Rockstar Games / Take-Two Interactive. They are used in a fan-made tool and are not covered by the
+GPL; ui/art/CREDITS.md credits each one. Save Garage is not made, approved or endorsed by Rockstar Games or Take-Two
+Interactive. The fonts in ui/fonts (Archivo and Onest) are under the SIL Open Font License 1.1, and the icons come from
+Lucide under the ISC licence (ui/icons-LICENSE.txt).
+
+The 3D viewer uses three.js 0.170.0 by the three.js authors, under the MIT License, unmodified in ui/vendor/three with
+its LICENSE. No 3D model is included: View in 3D loads one from GTA VI Explorer (six.mics.dev) when the player opens it
+(engine/models3d.py); engine/models3ddata.py holds only the site's file names and sizes.
+The Garage's 3D editor decodes the Save Garage 3D assets with meshoptimizer's decoder (meshopt_decoder.mjs) by Arseny
+Kapoulkine, under the MIT License, unmodified in ui/vendor/meshoptimizer with its LICENSE.md. No model is included there
+either: the assets are read from the address the player sets.
+
+
+ADDITIONAL TERMS (GNU General Public License version 3, section 7)
+
+These terms apply to the material NotHGM added to Save Garage, as permitted by section 7 of the licence, starting with
+the version that first carries them (terms 1 to 4 as worded here: from 30 November 2026, after release 1.37.0).
+Anyone who conveys that material, changed or unchanged, must keep these terms with it.
+
+1. Author attribution (section 7(b)). Keep this NOTICE file, and keep the line
+   "Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)"
+   in the README or equivalent documentation, and in the legal notices the app shows (the page footer and its Credits
+   view), of every copy and every modified version. The line and its link to https://github.com/NotHGM/save-garage must
+   stay as they are and visible: they may not be removed, shortened, hidden or pointed to another repository or site.
+
+2. Marking modified versions (section 7(c)). A modified version must say clearly, in its README and in the app, that it
+   is a modified version of Save Garage and not the official one, and must not suggest that NotHGM makes, checks or
+   supports it.
+
+3. Names in requests for money (section 7(d)). The names "Save Garage" and "NotHGM" may not be used to ask for money,
+   tips, donations, sponsorships or payments for anyone else. A copy or modified version must not point Save Garage's
+   own support buttons, pages or links (such as "Support Save Garage") to another payment page or account, and must not
+   suggest that money it asks for goes to Save Garage or NotHGM when it doesn't.
+
+4. Name and logo (section 7(e)). This licence grants no rights under trademark law to the name "Save Garage" or to the
+   Save Garage logo and icons used as marks. A modified version you distribute must use a different name and logo.
+   Unchanged copies of an official release may keep them.
+
+
+A REQUEST (not a licence term)
+
+The GPL doesn't allow requiring it, so this is only a request: if you publish a copy or a version based on Save Garage,
+please keep a link to Save Garage's support page, https://savegarage.dev/support, next to the attribution above, so
+people who like the original can support it. Your own support links for your own work are fine alongside it.
+
+
+OFFICIAL RELEASES
+
+Official Save Garage releases are published only at https://github.com/NotHGM/save-garage/releases. Each one since
+1.30.0 is signed with Save Garage's release key, and Save Garage checks that signature before it installs an update (see "Updates" in
+the README). Builds from anywhere else are not made or checked by NotHGM.

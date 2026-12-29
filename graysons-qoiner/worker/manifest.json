@@ -1,0 +1,74 @@
+{
+ "/": {
+  "own": "index.html",
+  "sha256": "43e837603df5140280f29bab30e92932e9d6e4d739834e20336fd5135e2efc2c"
+ },
+ "/_/app.js": {
+  "own": "app.js",
+  "sha256": "a124ca36c57d86fa8850b7b8910d4717d2958de21857e87a9508ee5e708578e4"
+ },
+ "/_/style.css": {
+  "own": "style.css",
+  "sha256": "dc53d046cc2c5a0e8c75294cef5ede85ac06378c7769652d6ffdebb5a74b1585"
+ },
+ "/_/save-worker.js": {
+  "own": "save-worker.js",
+  "sha256": "26296acbf5dad676e219f2c80c6b001351244a74bddb4e60a7deaf26bb86b4a6"
+ },
+ "/_/save-engine.pyz": {
+  "own": "save-engine.pyz",
+  "sha256": "a2f63f927ceb7a407da94eed207234e78fa1d1fb60a9c7554314dc026959c994"
+ },
+ "/_/LICENSE": {
+  "own": "LICENSE.txt",
+  "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+ },
+ "/_/NOTICE": {
+  "own": "NOTICE.txt",
+  "sha256": "965b642d708927164ae08556e55541d5c2a73bf3eee6ceb2aee9606cd85e3056"
+ },
+ "/_/CREDITS": {
+  "own": "CREDITS.txt",
+  "sha256": "0152fd9982a3cd5d9b6cab26c4fa9ecae759f2294d70b96235ee27912ab77814"
+ },
+ "/_/pyodide/pyodide.mjs": {
+  "npm": "pyodide@314.0.8/pyodide.mjs",
+  "sha256": "1bb8cc14f9405aaa7cd4e00c12edd0a8539de9cc026618d6ee5a9663f367dc70"
+ },
+ "/_/pyodide/pyodide.asm.mjs": {
+  "npm": "pyodide@314.0.8/pyodide.asm.mjs",
+  "sha256": "22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972"
+ },
+ "/_/pyodide/pyodide.asm.wasm": {
+  "npm": "pyodide@314.0.8/pyodide.asm.wasm",
+  "sha256": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329"
+ },
+ "/_/pyodide/python_stdlib.zip": {
+  "npm": "pyodide@314.0.8/python_stdlib.zip",
+  "sha256": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28"
+ },
+ "/_/pyodide/pyodide-lock.json": {
+  "npm": "pyodide@314.0.8/pyodide-lock.json",
+  "sha256": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010"
+ },
+ "/_/face/face-api.esm.js": {
+  "npm": "@vladmandic/face-api@1.7.15/dist/face-api.esm.js",
+  "sha256": "14f0e9813f6d9f14a9cdafb6543a74835ebb13085090e2942310a7a737f55d9a"
+ },
+ "/_/face/tiny_face_detector_model-weights_manifest.json": {
+  "npm": "@vladmandic/face-api@1.7.15/model/tiny_face_detector_model-weights_manifest.json",
+  "sha256": "5d1af4849ac48d5b985f4a9b16010c512353ddd6fcc63d50fd0bc9e9e64296e5"
+ },
+ "/_/face/tiny_face_detector_model.bin": {
+  "npm": "@vladmandic/face-api@1.7.15/model/tiny_face_detector_model.bin",
+  "sha256": "b7503ce7df31039b1c43316a9b865cab6a70dd748cc602d3fa28b551503c3871"
+ },
+ "/_/face/face_landmark_68_model-weights_manifest.json": {
+  "npm": "@vladmandic/face-api@1.7.15/model/face_landmark_68_model-weights_manifest.json",
+  "sha256": "ca4886639f86e99b39fed0c155f81b63317225773bd9616716e887b0153389c9"
+ },
+ "/_/face/face_landmark_68_model.bin": {
+  "npm": "@vladmandic/face-api@1.7.15/model/face_landmark_68_model.bin",
+  "sha256": "4611ef65c87d836d03d684b30eec4d195d8b219fa1dd58fc58945831c6b9299b"
+ }
+}
