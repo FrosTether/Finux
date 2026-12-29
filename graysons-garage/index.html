@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; base-uri 'none'; form-action 'none'">
+<title>Graysons Qoiner • FrostGTA</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:4vw;background:#070e17;color:#effaff;font:16px/1.5 system-ui}header,footer,small{color:#8ec7df}header,footer{letter-spacing:.12em;font-size:13px}h1{font-size:clamp(38px,7vw,80px);letter-spacing:-.065em;line-height:1;margin:36px 0 14px}h2{letter-spacing:-.04em;margin:0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px;margin:32px 0}section{padding:24px;border:1px solid #254457;background:#0c1926;border-radius:18px}label,output{display:block;margin:14px 0;overflow-wrap:anywhere}input,select,button,a{border:1px solid #416174;border-radius:9px;padding:10px;color:inherit;background:#101f2e;font:inherit;max-width:100%}input,select{width:100%;margin-top:5px}a,button{display:inline-block;cursor:pointer;margin:6px 4px 0 0}button:first-of-type{background:#64f0dc;color:#061e22;font-weight:700}button:disabled{opacity:.45;cursor:default}strong{color:#64f0dc}#timer{font:44px monospace}img{width:96px;height:96px;border-radius:50%;object-fit:cover}code{overflow-wrap:anywhere}summary{cursor:pointer}footer{margin:24px 0}
+</style>
+<header>FINUX / STREAM LAB &nbsp; · &nbsp; LOCAL PREVIEW</header>
+<h1>Graysons Qoiner</h1>
+<strong>33,000,000 QOIN cap</strong> &nbsp; / &nbsp; 300 s target &nbsp; / &nbsp; 13.3701337 initial reward
+<p>Track your game stream and review it with Frozen AI. Session time is self-reported. No mining, payments or verified balances.</p>
+<main><section><h2>01 &nbsp; Stream session</h2>
+<label>Channel platform<select id="platform"><option>Twitch</option><option>YouTube</option><option>Local</option></select></label>
+<label>IceLynx height · optional manual observation<input id="height" type="number" min="0" max="9007199254740991" placeholder="Unknown"></label>
+<output id="timer">00:00:00</output><button id="start">Start session</button><button id="stop" disabled>Stop</button><button id="report" disabled>Save AI report</button>
+<output id="status" role="status"></output>
+<small>Reports contain platform, elapsed seconds, cap and optional height. Five-minute intervals are timing markers only.</small></section>
+<section><h2>02 &nbsp; FrostGTA garage</h2>
+<p>Inspect Victory ZIP slot names or select loose 0, 1 and manifest files. Originals stay on this device.</p>
+<input aria-label="Save files" id="files" type="file" multiple>
+<output id="slots" role="status">No save loaded</output>
+<button id="pack" disabled>Export .ggarage</button><button id="restore" disabled>Recover original files</button>
+<p><small>Experimental GG01 lossless wrapper. No console conversion or save edits. Includes original account metadata. Keep private.</small></p></section>
+<section><h2>03 &nbsp; Graysons Wallet</h2>
+<label>Public receiver only · unverified<input autocomplete="off" id="addr" placeholder="Never enter a seed or private key"></label>
+<button id="copy">Copy receiver</button><output id="copied"></output>
+<label>Local avatar preview<input id="portrait" type="file" accept="image/png,image/jpeg" capture="user"></label><img id="face" hidden alt="Local portrait">
+<small>Portrait and receiver stay out of exports. No facial recognition or character injection.</small></section>
+<section><h2>04 &nbsp; Radio &amp; coaching</h2>
+<label>SoundCloud playlist URL<input id="radio" type="url" placeholder="https://soundcloud.com/artist/sets/list"></label>
+<button id="listen">Open companion radio ↗</button><output id="notice"></output>
+<p>Playback opens separately while you play. Only the playlist link goes to SoundCloud.</p>
+<details open><summary>Review in Frozen AI</summary><p>In the Frozen AI checkout, run</p><code>python3 -m frozen_ai.streamer session.json --coach</code><p>Requires a local model on port 8080. Omit --coach for an offline summary.</p></details></section></main>
+<details><summary>Research · verification limits</summary><p>IceLynx is a read-only observer. A typed height cannot verify a stream. The QOIN release candidate remains isolated. Any future tips would need a funded wallet, explicit authorization and confirmed settlement. No gameplay data trains a model here.</p></details>
+<footer>FROSTQORE / QOIN-RC · VERIFICATION ONLY</footer>
+<script>
+const el=id=>document.getElementById(id), cap='3300000000000000'
+function save(name,data){
+ const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([data]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function session(platform,seconds,height){
+ if(!['Local','Twitch','YouTube'].includes(platform)||!Number.isInteger(seconds)||seconds<0||seconds>86400||height!==null&&(!Number.isSafeInteger(height)||height<0))throw Error('Invalid session')
+ return {schema:'graysons-session-v1',platform,seconds,observer_height:height,cap_atoms:cap}
+}
+const decode=b=>new TextDecoder().decode(b)
+function inspect(entries){
+ if(entries.length===1){
+ const b=entries[0].bytes,v=new DataView(b.buffer,b.byteOffset,b.length)
+ let i=b.length-22
+ while(i>=0&&i>=b.length-65557&&v.getUint32(i,true)!==0x06054b50)i--
+ if(i<0||i<b.length-65557)throw Error('Expected a standard Victory ZIP')
+ let p=v.getUint32(i+16,true),slots=new Map()
+ for(let n=v.getUint16(i+10,true);n--;){
+ if(v.getUint32(p,true)!==0x02014b50)throw Error('Invalid ZIP index')
+ const len=v.getUint16(p+28,true),path=decode(b.slice(p+46,p+46+len))
+ const m=path.match(/(?:^|\/)(SARC\d{4})(?:~[^/]+)?\/v1\/(0|1|manifest)$/)
+ if(m){const key=path.slice(0,path.lastIndexOf('/'));if(!slots.has(key))slots.set(key,{name:m[1],parts:new Set()});slots.get(key).parts.add(m[2])}
+ p+=46+len+v.getUint16(p+30,true)+v.getUint16(p+32,true)
+ }
+ if(!slots.size)throw Error('No SARC slot directories')
+ return [...slots.values()].map(x=>x.name+(x.parts.size===3?'':' (incomplete)')).join(' · ')
+ }
+ const get=n=>entries.find(x=>x.name===n)?.bytes
+ if(entries.length!==3||!get('1')||!get('manifest')||!get('0')||decode(get('0').slice(0,4))!=='ASAV')throw Error('Select an ASAV triple')
+ const party=['0','1'].some(k=>decode(get(k)).replaceAll('\0','').includes('Party Hard'))
+ return 'ASAV · '+(decode(get('manifest')).match(/SARC\d{4}/)?.[0]||'unknown slot')+(party?' · Party Hard':'')
+}
+const limit=32*1024*1024
+async function pack(entries){
+ const head=new TextEncoder().encode(JSON.stringify(entries.map(e=>[e.name,e.bytes.length])))
+ const len=new DataView(new ArrayBuffer(4));len.setUint32(0,head.length)
+ const zipped=new Blob([len,head,...entries.map(e=>e.bytes)]).stream().pipeThrough(new CompressionStream('gzip'))
+ return new Blob(['GG01',await new Response(zipped).blob()])
+}
+async function unpack(file){
+ const reader=file.slice(4).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[]
+ let size=0
+ while(true){const {done,value}=await reader.read();if(done)break
+ if((size+=value.length)>limit+4096){await reader.cancel();throw Error('Oversize container')}parts.push(value)}
+ const b=new Uint8Array(await new Blob(parts).arrayBuffer());let p=4+new DataView(b.buffer).getUint32(0)
+ if(p>4096)throw Error('Invalid header')
+ const list=JSON.parse(decode(b.slice(4,p)))
+ if(!Array.isArray(list)||![1,3].includes(list.length))throw Error('Invalid count')
+ const entries=list.map(([name,n])=>{
+ if(typeof name!=='string'||!Number.isSafeInteger(n)||n<0||n>b.length-p)throw Error('Invalid entry')
+ return {name,bytes:b.slice(p,p+=n)}})
+ if(p!==b.length)throw Error('Trailing bytes')
+ return entries
+}
+if(typeof document!=='undefined'){
+ let entries=[],run,started,seconds,avatar
+ function tick(){seconds=Math.min(86400,Math.floor((performance.now()-started)/1000));el('timer').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,'0')).join(':')}
+ el('start').onclick=()=>{started=performance.now();tick();run=setInterval(tick,500);el('platform').disabled=el('start').disabled=el('report').disabled=true;el('stop').disabled=false;el('status').textContent='Timing locally · 24 h limit'}
+ el('stop').onclick=()=>{clearInterval(run);tick();el('stop').disabled=true;el('start').disabled=el('report').disabled=false;el('status').textContent=Math.floor(seconds/300)+' complete intervals'}
+ el('report').onclick=()=>{const h=el('height');if(!h.reportValidity())return;save('session.json',JSON.stringify(session(el('platform').value,seconds,h.value===''?null:h.valueAsNumber)))}
+ el('files').onchange=async e=>{
+ const files=[...e.target.files];e.target.disabled=el('pack').disabled=el('restore').disabled=true
+ try{
+ if(![1,3].includes(files.length)||files.reduce((s,f)=>s+f.size,0)>limit+65536)throw Error('Choose one package or three files, up to 32 MiB')
+ entries=files.length===1&&await files[0].slice(0,4).text()==='GG01'?await unpack(files[0]):await Promise.all(files.map(async f=>({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})))
+ if(entries.reduce((s,f)=>s+f.bytes.length,0)>limit)throw Error('Limit 32 MiB')
+ el('slots').textContent=inspect(entries);el('pack').disabled=el('restore').disabled=false
+ }catch(err){el('slots').textContent=err.message}finally{e.target.disabled=false}}
+ el('pack').onclick=async()=>save('Graysons.ggarage',await pack(entries))
+ el('restore').onclick=()=>entries.forEach(e=>save(entries.length===1?'Victory.zip':e.name,e.bytes))
+ el('portrait').onchange=e=>{URL.revokeObjectURL(avatar);const f=e.target.files[0];el('face').hidden=true;if(f&&['image/png','image/jpeg'].includes(f.type)){el('face').src=avatar=URL.createObjectURL(f);el('face').hidden=false}}
+ el('copy').onclick=async()=>{try{const a=el('addr').value.trim();if(!/^[a-zA-Z0-9_.:-]{3,256}$/.test(a))throw Error();await navigator.clipboard.writeText(a);el('copied').textContent='Copied · verify before use'}catch{el('copied').textContent='Check address and clipboard permission'}}
+ el('listen').onclick=()=>{try{const u=new URL(el('radio').value);if(u.origin!=='https://soundcloud.com'||u.username||u.password||!/^\/[-\w]+\/sets\/[-\w]+\/?$/.test(u.pathname))throw Error();window.open(u.origin+u.pathname,'_blank','noopener,noreferrer');el('notice').textContent=''}catch{el('notice').textContent='Use a public soundcloud.com/artist/sets/list link'}}
+}
+</script></html>
