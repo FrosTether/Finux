@@ -88,10 +88,22 @@ Restart=on-failure
 WantedBy=multi-user.target
 EOF
 
-# the governor may change only the model server's CPU quota
-echo 'virgo ALL=(root) NOPASSWD: /usr/bin/systemctl set-property --runtime virgo-llm.service CPUQuota=*' > /etc/sudoers.d/virgo-governor
-chmod 440 /etc/sudoers.d/virgo-governor
-visudo -cf /etc/sudoers.d/virgo-governor >/dev/null
+# the governor may change only the model server's CPU quota, to its own step values
+quotas=$(python3 -c "import sys; c=int(sys.argv[1]); print(' '.join(str(max(10,int(c*100*f))) for f in (0.15,0.30,0.50,0.70,0.85,1.0)))" "$cores")
+rule="virgo ALL=(root) NOPASSWD: "
+sep=""
+for q in $quotas; do
+  rule="$rule$sep/usr/bin/systemctl set-property --runtime virgo-llm.service CPUQuota\\=$q%"
+  sep=", "
+done
+tmp_sudo=$(mktemp)
+echo "$rule" > "$tmp_sudo"
+if visudo -cf "$tmp_sudo" >/dev/null; then
+  install -m 440 "$tmp_sudo" /etc/sudoers.d/virgo-governor
+else
+  echo ">> [VIRGO] skipped the quota rule (sudo refused it); Virgo still runs with a fixed quota"
+fi
+rm -f "$tmp_sudo"
 
 systemctl daemon-reload
 systemctl enable --now virgo-llm.service virgo-governor.service
