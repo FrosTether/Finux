@@ -49,16 +49,21 @@ chmod 755 /opt/virgo/bin/llama-server
 
 # ---- pick the model by RAM (Frost.ai tiers): 0.5B on small boxes, 1.5B on 4 GB+
 mem_mb=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
+# SHA-256 pins are the Hugging Face LFS object ids for these exact files; a
+# model that does not match is never loaded.
 if [ "$mem_mb" -ge 3500 ]; then
   name=qwen2.5-1.5b-instruct-q4_k_m.gguf; repo=Qwen2.5-1.5B-Instruct-GGUF; size=1117320736
+  sha=6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e
 else
   name=qwen2.5-0.5b-instruct-q4_k_m.gguf; repo=Qwen2.5-0.5B-Instruct-GGUF; size=491400032
+  sha=74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
 fi
 model=/opt/virgo/models/$name
-if [ "$(stat -c %s "$model" 2>/dev/null || echo 0)" != "$size" ]; then
+if ! echo "$sha  $model" | sha256sum -c --status 2>/dev/null; then
   echo ">> [VIRGO] downloading $name"
   curl -fL --retry 3 -o "$model.part" "https://huggingface.co/Qwen/$repo/resolve/main/$name"
-  [ "$(stat -c %s "$model.part")" = "$size" ] || { echo "model size wrong"; exit 1; }
+  [ "$(stat -c %s "$model.part")" = "$size" ] || { echo "model size wrong"; rm -f "$model.part"; exit 1; }
+  echo "$sha  $model.part" | sha256sum -c --status || { echo "model SHA-256 mismatch, refusing it"; rm -f "$model.part"; exit 1; }
   mv "$model.part" "$model"; chown virgo:virgo "$model"
 fi
 cores=$(nproc)
