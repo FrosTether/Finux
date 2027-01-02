@@ -24,6 +24,8 @@ import threading
 import time
 import urllib.parse
 
+import virgo_brain as brain
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.environ.get("VIRGO_CONFIG", os.path.join(HERE, "governor.json"))
 
@@ -49,6 +51,13 @@ DEFAULTS = {
     "system_prompt": "You are Virgo, the open source assistant of the Finux project. Answer clearly and briefly.",
     "dry_run": False,            # True = never call systemctl (testing)
     "token": "",                 # required when bind is not loopback
+    # Grounding: which knowledge sections reach the model, and whether live
+    # chain facts may be attached from a read-only FrostExplorer API.
+    "knowledge": None,           # None = every section; a list narrows it
+    "explorer": "",              # e.g. "http://127.0.0.1:7831"; empty = off
+    "explorer_ttl_s": 20,        # seconds a fetched chain fact stays fresh
+    "ground_live": True,         # attach chain facts to questions that ask for them
+    "history_turns": 6,          # earlier turns kept for follow-up questions
 }
 
 
@@ -90,6 +99,20 @@ def device_tier(cores, total_mb):
     if cores >= 4 and total_mb > 3000:
         return "CORE"
     return "LITE"
+
+
+def knowledge_sections(tier):
+    """How much project knowledge this tier can afford in a context window.
+
+    A 0.5B LITE box gets the chain facts, the hard limits and the identity, so
+    it stays correct about the things people ask most. Bigger boxes get the
+    rest.
+    """
+    if tier == "LITE":
+        return ["chain", "limits"]
+    if tier == "CORE":
+        return ["chain", "resonance", "wallet", "virgo", "limits"]
+    return list(brain.DEFAULT_SECTIONS)
 
 
 def build_steps(cores, tier):
@@ -149,6 +172,8 @@ class Governor:
             ideal = {"LITE": 1, "CORE": 2, "APEX": 3}[self.tier]
         self.awake_ideal = min(int(ideal), len(self.steps) - 1)
         self.sleep_ideal = min(int(cfg["sleep_ideal"]), self.awake_ideal)
+        if cfg.get("knowledge") is None:
+            cfg["knowledge"] = knowledge_sections(self.tier)
         self.step = self.sleep_ideal
         self.state = "sleep"
         self.lock = threading.Lock()
@@ -171,6 +196,9 @@ class Governor:
         self._prev_stat = None
         self._prev_unit = None
         self._prev_t = None
+        self.feed = brain.ExplorerFeed(cfg["explorer"], ttl=cfg["explorer_ttl_s"])
+        self.grounded = 0          # requests that carried live chain facts
+        self.live_error = ""
         self.apply_quota(force=True)
 
     # -- helpers
@@ -336,6 +364,33 @@ class Governor:
             self.last_request = time.time()
             self.cond.notify_all()
 
+    # -- grounding
+    def ground(self, question):
+        """System prompt for this question, plus a count of live facts attached.
+
+        The knowledge sections always fit. The live chain snapshot is only
+        fetched when the question asks about the chain, so an idle dashboard
+        never turns into a polling loop against the explorer.
+        """
+        sections = self.cfg.get("knowledge")
+        live, note = "", ""
+        if self.cfg["ground_live"] and self.feed.enabled and brain.wants_chain(question):
+            live, note = self.feed.snapshot(question)
+        self.live_error = note
+        extra = []
+        if self.cfg.get("system_prompt"):
+            extra.append(self.cfg["system_prompt"])
+        if live:
+            extra.append(live)
+        elif self.feed.enabled and self.cfg["ground_live"] and brain.wants_chain(question):
+            extra.append(
+                "The live chain feed is unavailable right now ("
+                + (note or "no answer")
+                + "). Say that the numbers are unavailable instead of guessing."
+            )
+        prompt = brain.build_system_prompt(sections, "\n\n".join(extra))
+        return prompt, bool(live)
+
     def status(self):
         with self.lock:
             return {
@@ -347,6 +402,11 @@ class Governor:
                 "llm_quota_use": round(self.llm_quota_use, 1), "free_mb": self.free_mb,
                 "active": self.active, "queued": self.queued,
                 "served": self.served, "refused": self.refused,
+                "grounded": self.grounded,
+                "live": {
+                    "enabled": self.feed.enabled,
+                    "error": self.live_error,
+                },
                 "dry_run": self.cfg["dry_run"], "events": list(self.events[-15:]),
                 "history": self.history[-240:],
             }
@@ -418,8 +478,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 req["max_tokens"] = min(int(req.get("max_tokens") or cap), cap)
             if path == "/v1/chat/completions":
                 msgs = req.get("messages") or []
-                if not any(m.get("role") == "system" for m in msgs):
-                    req["messages"] = [{"role": "system", "content": CFG["system_prompt"]}] + msgs
+                asked = " ".join(
+                    str(m.get("content") or "") for m in msgs if m.get("role") == "user"
+                )
+                system, live = GOV.ground(asked)
+                # The governor owns the system prompt: it carries the project
+                # knowledge and the live facts, so a client cannot replace it.
+                rest = [m for m in msgs if m.get("role") != "system"]
+                turns = brain.recent_turns(rest, CFG["history_turns"])
+                req["messages"] = [{"role": "system", "content": system}] + turns
+                if live:
+                    GOV.grounded += 1
             self.proxy("POST", path, json.dumps(req).encode())
         finally:
             GOV.release()
@@ -468,6 +537,9 @@ def main():
         raise SystemExit("Refusing to listen on a public address without a token (set VIRGO_TOKEN).")
     GOV = Governor(CFG)
     GOV.log(f"tier {GOV.tier}, {GOV.cores} cores, {GOV.total_mb} MB, awake ideal step {GOV.awake_ideal}")
+    GOV.log(f"knowledge sections: {', '.join(CFG['knowledge'])}")
+    if GOV.feed.enabled:
+        GOV.log(f"live chain facts: read-only from {GOV.feed.base_url}")
     threading.Thread(target=GOV.run, daemon=True).start()
     srv = Server((CFG["bind"], CFG["port"]), Handler)
     GOV.log(f"listening on {CFG['bind']}:{CFG['port']} -> model at {CFG['upstream']}")
