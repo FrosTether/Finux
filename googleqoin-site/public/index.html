@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore Google Qoin, a Finux Unix wallet experiment with signed note files, a four-cycle leap day and an optional BrainFlow signal test. No real funds.">
+  <link rel="canonical" href="https://googleqoin.finux.tech/">
+  <title>Google Qoin — Finux Wallet Lab</title>
+  <style>
+    :root { color-scheme:dark; --bg:#091011; --fg:#ecf4ef; --muted:#a7b9b3; --line:#2a3b39; --lime:#c9ff78; --mono:ui-monospace,"SFMono-Regular",Consolas,monospace }
+    * { box-sizing:border-box }
+    body { margin:0; color:var(--fg); background:var(--bg); font:16px/1.65 system-ui,sans-serif }
+    header,main,footer { width:min(1140px,89%); margin:auto }
+    header,nav,.brand,.actions,footer,.bar { display:flex; align-items:center }
+    header,footer,.bar { justify-content:space-between }
+    header { height:86px; border-bottom:1px solid var(--line) }
+    a { color:inherit; text-decoration:none }
+    a:hover,button:hover { color:var(--lime) }
+    :focus-visible { outline:2px solid var(--lime); outline-offset:5px }
+    .brand { gap:11px; font-size:19px; font-weight:850; letter-spacing:.14em }
+    .brand svg { width:32px; fill:var(--lime) }
+    nav { gap:clamp(16px,3vw,42px); color:var(--muted); font-size:14px; font-weight:550 }
+    .label,.bar,footer { font:600 12px/1.6 var(--mono); letter-spacing:.11em; text-transform:uppercase }
+    .label { color:var(--lime) }
+    .hero,.walk,.pair { display:grid; align-items:center; grid-template-columns:1fr 1fr; gap:5% }
+    .hero { padding:clamp(54px,6vw,92px) 0; gap:0 }
+    .dot { display:inline-block; width:7px; height:7px; background:var(--lime); border-radius:50%; margin:0 10px 1px 0; box-shadow:0 0 12px #c9ff7890 }
+    h1,h2,h3,p { margin:0 }
+    h1 { font-size:clamp(84px,9vw,130px); line-height:.92; letter-spacing:-.075em; font-weight:720; margin:24px 0 28px -.055em }
+    h1 span { color:var(--lime) }
+    h2 { font-size:clamp(32px,3.6vw,50px); letter-spacing:-.05em; line-height:1.1; margin:14px 0 20px }
+    p { color:var(--muted); max-width:48ch }
+    .lead { max-width:40ch; font-size:clamp(17px,1.5vw,21px); line-height:1.55 }
+    .actions { gap:26px; margin:32px 0 17px; font-size:15px; font-weight:650 }
+    .button { display:inline-flex; align-items:center; gap:22px; padding:14px 21px; background:var(--lime); color:#10170c; border-radius:8px }
+    .button:hover { background:#dcffac; color:black }
+    .fine { font-size:14px }
+    .illustration { width:100%; overflow:visible; font:12px var(--mono); letter-spacing:.09em }
+    .walk,.pair,#status { border-top:1px solid var(--line); padding:72px 0 }
+    .walk { grid-template-columns: .85fr 1.15fr; gap:8% }
+    .steps { display:flex; gap:8px; margin-top:24px }
+    button { cursor:pointer; font:600 14px var(--mono); border:1px solid var(--line); border-radius:7px; color:var(--muted); padding:11px 16px; background:none }
+    [aria-pressed=true] { border-color:var(--lime); color:var(--lime); background:#18251a }
+    .shell { background:#0f191a; border:1px solid #334642; border-radius:14px; overflow:hidden }
+    .bar { padding:15px 22px; border-bottom:1px solid var(--line); color:var(--muted); font-size:11px }
+    .bar b { font-size:16px; letter-spacing:.18em; color:#789089 }
+    pre { font:clamp(14px,1.3vw,17px)/1.8 var(--mono); padding:26px; margin:0; min-height:175px; white-space:pre-wrap; overflow-wrap:anywhere }
+    pre span { color:var(--lime) }
+    .shell p { max-width:none; padding:0 26px 24px; min-height:72px }
+    code { font-family:var(--mono); color:var(--fg); font-size:.93em }
+    .pair { align-items:start; gap:8% }
+    .pair svg { width:100%; margin:22px 0 10px; height:76px; color:var(--lime) }
+    .pair h2 { font-size:clamp(30px,3vw,40px) }
+    #status p { max-width:78ch }
+    footer { padding:28px 0 40px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; flex-wrap:wrap; gap:14px }
+    footer span { letter-spacing:0; text-transform:none; font:14px system-ui,sans-serif }
+    @media (max-width:760px) {
+      header { height:70px }
+      .brand { font-size:16px; gap:6px }
+      .brand svg { width:25px }
+      nav { font-size:13px }
+      nav a:nth-child(3) { display:none }
+      .hero,.walk,.pair { grid-template-columns:1fr; gap:36px; padding:44px 0 }
+      .hero { padding-bottom:25px; gap:8px }
+      h1 { font-size:clamp(72px,17vw,100px); margin:20px 0 }
+      .illustration { max-width:450px; justify-self:center }
+      .actions { gap:20px; font-size:14px; flex-wrap:wrap; margin:24px 0 14px }
+      .button { gap:12px; padding:13px 16px }
+      #status { padding:44px 0 }
+      .pair svg { margin:8px 0 0 }
+      pre { padding:20px; min-height:145px }
+      .shell p { padding:0 20px 20px }
+    }
+    @media (max-width:380px) { nav a:nth-child(2) { display:none } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://finux.tech/" aria-label="Finux home">
+      <svg viewBox="0 0 34 32" aria-hidden="true"><path d="M8 2h26l-4 7H4zm-4 11h22l-4 7H0zm0 11h10l-4 7H0z"/></svg>FINUX
+    </a>
+    <nav aria-label="Main"><a href="#wallet">Wallet</a><a href="#leap">Leap cycle</a><a href="#signal">BrainFlow</a><a href="#status">Status</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <div class="label"><span class="dot"></span>Unix wallet lab / 01</div>
+        <h1>Google<br><span>Qoin.</span></h1>
+        <p class="lead">One signed note, one file. A local wallet for sending test payments from the Unix command line.</p>
+        <div class="actions">
+          <a class="button" href="#wallet">Explore the wallet <span aria-hidden="true">↓</span></a>
+          <a href="#status">Lab status <span aria-hidden="true">↘</span></a>
+        </div>
+        <p class="fine">Test units, no real value. No deposits.</p>
+      </div>
+      <svg class="illustration" viewBox="0 0 560 500" role="img" aria-label="A ridged green Qoin record with a central Q and a signal passing through it">
+        <defs>
+          <radialGradient id="aura"><stop stop-color="#bdfa71" stop-opacity=".21"/><stop offset="1" stop-color="#7ded89" stop-opacity="0"/></radialGradient>
+          <linearGradient id="metal" x2=".8" y2="1">
+            <stop stop-color="#f3ffcc"/><stop offset=".21" stop-color="#95dd5d"/><stop offset=".43" stop-color="#345732"/><stop offset=".68" stop-color="#caff82"/><stop offset="1" stop-color="#527d45"/>
+          </linearGradient>
+          <linearGradient id="face" x2=".75" y2="1">
+            <stop stop-color="#344e31"/><stop offset=".42" stop-color="#0b1815"/><stop offset=".7" stop-color="#1a3024"/><stop offset="1" stop-color="#081210"/>
+          </linearGradient>
+          <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#456052" opacity=".58"/></pattern>
+          <path id="arc" d="M-154 0a154 154 0 1 1 308 0a154 154 0 1 1 -308 0"/>
+          <g id="rim" fill="none" stroke="url(#metal)">
+            <circle r="182" stroke-width="5"/><circle r="176"/><circle r="168" stroke-width="8" stroke-dasharray="1.2 4.08"/>
+          </g>
+          <path id="wave" d="M0 0h43l7 -9 8 19 10 -38 12 56 12 -91 11 130 13 -101 10 56 8 -22h42" fill="none" stroke="#ceff86" stroke-width="2" stroke-linejoin="round"/>
+        </defs>
+        <rect x="16" y="14" width="528" height="462" fill="url(#grid)"/>
+        <circle cx="280" cy="250" r="272" fill="url(#aura)"/>
+        <g fill="none" stroke="#64896a">
+          <path d="M16 42V18h24m480 0h24v24M16 454v24h24m480 0h24v-24"/>
+          <circle cx="280" cy="248" r="216" stroke-dasharray="3 7"/>
+          <path d="M280 12v472M20 248h520" opacity=".4"/>
+        </g>
+        <g transform="translate(280 248) rotate(-17) skewX(-8) scale(.92 1)">
+          <circle r="184" cx="15" cy="14" fill="#0a180d" stroke="#9ad766"/>
+          <use href="#rim" x="15" y="14"/><use href="#rim" x="10" y="9"/><use href="#rim" x="5" y="4"/>
+          <circle r="182" fill="url(#face)"/><use href="#rim"/>
+          <text fill="#c9ff94" font-size="12" letter-spacing="3.8"><textPath href="#arc" textLength="967">FINUX • GOOGLE QOIN • SIGNED NOTE • TEST UNIT • FINUX • GOOGLE QOIN • SIGNED NOTE • TEST UNIT • </textPath></text>
+          <g stroke="url(#metal)" fill="none">
+            <circle r="144"/><circle r="135" stroke-width="13" stroke-dasharray="1 2.36" opacity=".65"/>
+            <circle r="122"/><circle r="116"/><circle r="110"/><circle r="104"/><circle r="98"/><circle r="92"/>
+          </g>
+          <circle r="84" fill="url(#metal)"/>
+          <circle r="79" fill="#c9ff78" stroke="#223927"/>
+          <g fill="none" stroke="#101c15" stroke-width="17"><circle r="40" cy="-4"/><path d="M13 12l36 40"/></g>
+        </g>
+        <use href="#wave" x="4" y="248"/><use href="#wave" transform="translate(556 248) scale(-1 -1)"/>
+        <g fill="#93ae98"><text x="32" y="43">GQ / 01</text><text x="528" y="462" text-anchor="end">.NOTE</text></g>
+      </svg>
+    </section>
+    <section class="walk" id="wallet">
+      <div>
+        <div class="label">01 / File wallet</div>
+        <h2>Follow a payment.</h2>
+        <p>Two wallets share one local test mint. Step through a transfer of 7 units from a balance of 19.</p>
+        <div class="steps" role="group" aria-label="Example step">
+          <button aria-pressed="true">Mint</button><button aria-pressed="false">Pay</button><button aria-pressed="false">Receive</button>
+        </div>
+      </div>
+      <div class="shell">
+        <div class="bar"><b aria-hidden="true">···</b> <span id="terminal">Example / Sender</span></div>
+        <div aria-live="polite">
+          <pre id="commands"><span>$ gq init
+$ gq mint 19</span>
+Balance: 19</pre>
+          <p class="fine" id="explanation">Three note files hold 16, 2 and 1 units. Each carries Ed25519 and ML-DSA-87 signatures.</p>
+        </div>
+      </div>
+    </section>
+    <div class="pair">
+      <section id="leap">
+        <div class="label">02 / Leap cycle</div>
+        <svg viewBox="0 0 440 70" aria-hidden="true">
+          <path stroke="#304739" stroke-width="18" d="M0 30h440"/>
+          <path stroke="currentColor" stroke-width="18" stroke-dasharray="95 10" d="M0 30h410"/>
+          <path stroke="#ffaccc" stroke-width="18" d="M420 30h20"/>
+          <g font-family="monospace" font-size="12" fill="#bbcbc0"><text y="61">365 DAYS</text><text x="105" y="61">365</text><text x="210" y="61">365</text><text x="315" y="61">365</text><text x="420" y="61">+1</text></g>
+        </svg>
+        <h2>Four cycles. One day off.</h2>
+        <p>Every 1,461st day from wallet creation, transfers pause. The wallet rotates its keys, reissues held notes and records a checkpoint. If the machine was offline, it catches up on the next run.</p>
+      </section>
+      <section id="signal">
+        <div class="label">03 / BrainFlow</div>
+        <svg viewBox="0 0 440 70" aria-hidden="true">
+          <path stroke="#395047" stroke-dasharray="3 5" d="M0 34h440M216 0v70"/>
+          <path id="trace" stroke="currentColor" stroke-width="2" fill="none"/>
+        </svg>
+        <h2>A signal before signing.</h2>
+        <p>With <code>--confirm neuro</code>, the wallet looks for two seconds of elevated 8–13 Hz activity. The default input is simulated. A signal can’t prove intent or replace a signing key.</p>
+      </section>
+    </div>
+    <section id="status">
+      <div class="label">04 / Lab status</div>
+      <h2>Local prototype. No real funds.</h2>
+      <p>This page shows examples only. It never opens your wallet or reads sensor data. A payment file can be copied. Only the first redemption at the same trusted mint counts. There’s no network consensus, deposit service or connection to a live currency. Physical headsets are untested.</p>
+    </section>
+  </main>
+  <footer><a href="https://finux.tech/">Finux.tech ↗</a><span>Not affiliated with or endorsed by Google LLC</span><a href="#">Back to top ↑</a></footer>
+  <script>
+    const buttons = document.querySelectorAll('.steps button');
+    const commands = document.querySelector('#commands');
+    const explanation = document.querySelector('#explanation');
+    const steps = [
+      ['$ gq init\n$ gq mint 19', 'Balance: 19', explanation.textContent],
+      ['$ gq pay 7 payment.gq', 'Paid 7 to bearer file payment.gq\n$ gq balance\nBalance: 12',
+        'The sender gets fresh change. Anyone with payment.gq can redeem it, so keep the file private.'],
+      ['$ gq receive payment.gq', 'Received 7\n$ gq balance\nBalance: 7',
+        'The mint checks the signatures, marks the serials spent and issues fresh notes. A second claim is refused.']
+    ];
+    buttons.forEach((button, i) => button.addEventListener('click', () => {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      document.querySelector('#terminal').textContent = `Example / ${i === 2 ? 'Receiver' : 'Sender'}`;
+      const line = document.createElement('span');
+      line.textContent = steps[i][0];
+      commands.replaceChildren(line, '\n' + steps[i][1]);
+      explanation.textContent = steps[i][2];
+    }));
+    const points = Array.from({length:441}, (_, x) => {
+      const amplitude = (x < 216 ? 6 : 23) * (1 + .22 * Math.sin(x / 17));
+      return `${x},${34 + amplitude * Math.sin(x * .36)}`;
+    });
+    document.querySelector('#trace').setAttribute('d', 'M' + points.join(' '));
+  </script>
+</body>
+</html>
