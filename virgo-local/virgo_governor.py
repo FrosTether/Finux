@@ -52,6 +52,7 @@ DEFAULTS = {
     # Host protection
     "reserve_cpu_pct": 25,       # % of one core always left for other work
     "min_free_mb": 250,          # below this, refuse new requests
+    "max_queued": 8,             # waiting requests, in addition to active slots
     "system_prompt": "You are Virgo, the open source assistant of the Finux project. Answer clearly and briefly.",
     "dry_run": False,            # True = never call systemctl (testing)
     "token": "",                 # required when bind is not loopback
@@ -166,6 +167,9 @@ def unit_cpu_usec(unit):
 class Governor:
     def __init__(self, cfg):
         self.cfg = cfg
+        self.max_queued = cfg["max_queued"]
+        if type(self.max_queued) is not int or not 0 <= self.max_queued <= 64:
+            raise ValueError("max_queued must be an integer from 0 to 64")
         self.cores = os.cpu_count() or 1
         mem = mem_info()
         self.total_mb = mem.get("MemTotal", 2048)
@@ -182,6 +186,7 @@ class Governor:
         self.state = "sleep"
         self.lock = threading.Lock()
         self.cond = threading.Condition(self.lock)
+        self.quota_changed = threading.Condition(self.lock)
         self.active = 0
         self.queued = 0
         self.served = 0
@@ -193,7 +198,7 @@ class Governor:
         self.sys_load = 0.0
         self.llm_load = 0.0       # % of one core
         self.llm_quota_use = 0.0  # % of current quota
-        self.free_mb = mem.get("MemAvailable", 0)
+        self.free_mb = mem.get("MemAvailable")
         self.ceiling = len(self.steps) - 1
         self.history = []          # last ~10 minutes of samples
         self.events = []
@@ -203,7 +208,6 @@ class Governor:
         self.feed = brain.ExplorerFeed(cfg["explorer"], ttl=cfg["explorer_ttl_s"])
         self.grounded = 0          # requests that carried live chain facts
         self.live_error = ""
-        self.apply_quota(force=True)
 
     # -- helpers
     def log(self, msg):
@@ -215,20 +219,28 @@ class Governor:
     def current(self):
         return self.steps[self.step]
 
-    def apply_quota(self, force=False):
-        quota = self.current()["quota"]
-        if not force and quota == self.applied_quota:
-            return
-        self.applied_quota = quota
-        if self.cfg["dry_run"]:
-            return
-        cmd = ["sudo", "-n", "/usr/bin/systemctl", "set-property", "--runtime",
-               self.cfg["llm_unit"], f"CPUQuota={quota}%"]
-        try:
-            subprocess.run(cmd, check=False, timeout=5,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+    def run_quota_worker(self):
+        """One writer, no backlog: after each command pick up the latest target."""
+        while not self.cfg["dry_run"]:
+            with self.quota_changed:
+                self.quota_changed.wait_for(lambda: self.current()["quota"] != self.applied_quota)
+                quota = self.current()["quota"]
+            # Never hold the admission lock while waiting on systemd.
+            cmd = ["sudo", "-n", "/usr/bin/systemctl", "set-property", "--runtime",
+                   self.cfg["llm_unit"], f"CPUQuota={quota}%"]
+            try:
+                subprocess.run(cmd, check=True, timeout=5,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.SubprocessError):
+                with self.quota_changed:
+                    # A timeout leaves the effective limit unknown. Retry, but
+                    # don't delay a new target (especially a lower ceiling).
+                    self.applied_quota = None
+                    self.log(f"could not set CPU quota {quota}%, retrying")
+                    self.quota_changed.wait_for(lambda: self.current()["quota"] != quota, timeout=5)
+            else:
+                with self.lock:
+                    self.applied_quota = quota
 
     def set_step(self, new, why):
         new = max(0, min(new, len(self.steps) - 1))
@@ -241,8 +253,9 @@ class Governor:
             self.last_up = now
         else:
             self.last_down = now
-        self.apply_quota()
-        self.cond.notify_all()
+        self.quota_changed.notify()
+        if self.current()["slots"] > self.steps[old]["slots"]:
+            self.cond.notify_all()
         s = self.current()
         self.log(f"step {old}->{new} ({why}) quota {s['quota']}% slots {s['slots']} tokens {s['max_tokens']}")
 
@@ -263,7 +276,7 @@ class Governor:
         self._prev_stat = (total, idle)
         self._prev_unit = unit
         self._prev_t = now
-        quota = self.current()["quota"]
+        quota = self.applied_quota or self.current()["quota"]
         self.llm_quota_use = min(100.0, 100.0 * self.llm_load / quota) if quota else 0.0
         self.has_cgroup = unit is not None
         if unit is None:
@@ -291,6 +304,8 @@ class Governor:
         now = time.time()
         with self.lock:
             demand = self.active + self.queued
+            if self.queued and self.low_memory():
+                self.cond.notify_all()
             self.ceiling = self.compute_ceiling()
             if demand:
                 self.state = "awake"
@@ -313,7 +328,7 @@ class Governor:
                   and (self.llm_quota_use >= cfg["max_cpu_load"] or self.queued > 0)
                   and now - self.last_up >= cfg["up_rate_ms"] / 1000.0
                   and self.step < self.ceiling):
-                self.set_step(self.step + cfg["ramp_up_step"], "load high")
+                self.set_step(min(self.step + cfg["ramp_up_step"], self.ceiling), "load high")
             elif (self.llm_quota_use <= cfg["min_cpu_load"] and not self.queued and self.step > floor
                   and now - max(self.last_down, self.last_up) >= cfg["down_rate_ms"] / 1000.0):
                 self.set_step(max(floor, self.step - cfg["ramp_down_step"]), "load low")
@@ -337,27 +352,33 @@ class Governor:
             time.sleep(self.cfg["sample_ms"] / 1000.0)
 
     # -- admission control
+    def low_memory(self):
+        return self.free_mb is not None and self.free_mb < self.cfg["min_free_mb"]
+
     def acquire(self, timeout=120):
         with self.lock:
             self.last_request = time.time()
-            if self.free_mb and self.free_mb < self.cfg["min_free_mb"]:
+            if self.low_memory():
                 self.refused += 1
-                self.log(f"refused request, only {self.free_mb} MB free")
                 return False
-            self.queued += 1
             if self.state != "awake":
                 self.state = "awake"
                 if self.step < self.awake_ideal:
                     self.set_step(min(self.awake_ideal, self.ceiling), "wake to ideal")
-            deadline = time.time() + timeout
-            while self.active >= self.current()["slots"]:
-                left = deadline - time.time()
-                if left <= 0:
-                    self.queued -= 1
+            if self.active >= self.current()["slots"]:
+                if self.queued >= self.max_queued:
                     self.refused += 1
                     return False
-                self.cond.wait(left)
-            self.queued -= 1
+                self.queued += 1
+                try:
+                    ready = self.cond.wait_for(
+                        lambda: self.active < self.current()["slots"] or self.low_memory(), timeout
+                    )
+                finally:
+                    self.queued -= 1
+                if not ready or self.low_memory():
+                    self.refused += 1
+                    return False
             self.active += 1
             return True
 
@@ -366,7 +387,7 @@ class Governor:
             self.active -= 1
             self.served += 1
             self.last_request = time.time()
-            self.cond.notify_all()
+            self.cond.notify()
 
     # -- grounding
     def ground(self, question):
@@ -400,11 +421,12 @@ class Governor:
             return {
                 "tier": self.tier, "cores": self.cores, "total_mb": self.total_mb,
                 "state": self.state, "step": self.step, "ceiling": self.ceiling,
+                "applied_quota": self.applied_quota,
                 "awake_ideal": self.awake_ideal, "sleep_ideal": self.sleep_ideal,
                 "current": self.current(), "steps": self.steps,
                 "sys_load": round(self.sys_load, 1), "llm_load": round(self.llm_load, 1),
                 "llm_quota_use": round(self.llm_quota_use, 1), "free_mb": self.free_mb,
-                "active": self.active, "queued": self.queued,
+                "active": self.active, "queued": self.queued, "max_queued": self.max_queued,
                 "served": self.served, "refused": self.refused,
                 "grounded": self.grounded,
                 "live": {
@@ -423,6 +445,7 @@ CFG = None
 
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "VirgoGovernor/1.0"
+    timeout = 30  # idle client sockets must not permanently occupy a worker
 
     def log_message(self, fmt, *args):
         pass
@@ -532,6 +555,36 @@ class Handler(http.server.BaseHTTPRequestHandler):
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 64
+
+    def __init__(self, address, handler, max_workers):
+        self.workers = threading.BoundedSemaphore(max_workers)
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        # Admission inside do_POST alone would still spawn an unbounded number
+        # of threads for clients waiting to send their headers or request body.
+        if not self.workers.acquire(blocking=False):
+            try:
+                request.setblocking(False)
+                request.sendall(b"HTTP/1.0 503 Service Unavailable\r\n"
+                                b"Retry-After: 1\r\nContent-Length: 0\r\n\r\n")
+            except OSError:
+                pass
+            finally:
+                self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self.workers.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.workers.release()
 
 
 def main():
@@ -550,8 +603,12 @@ def main():
     GOV.log(f"knowledge sections: {', '.join(CFG['knowledge'])}")
     if GOV.feed.enabled:
         GOV.log(f"live chain facts: read-only from {GOV.feed.base_url}")
+    if not CFG["dry_run"]:
+        threading.Thread(target=GOV.run_quota_worker, daemon=True).start()
     threading.Thread(target=GOV.run, daemon=True).start()
-    srv = Server((CFG["bind"], CFG["port"]), Handler)
+    # Leave four handlers for status, health and fast refusals when chat is full.
+    workers = GOV.max_queued + max(step["slots"] for step in GOV.steps) + 4
+    srv = Server((CFG["bind"], CFG["port"]), Handler, workers)
     GOV.log(f"listening on {CFG['bind']}:{CFG['port']} -> model at {CFG['upstream']}")
     srv.serve_forever()
 
