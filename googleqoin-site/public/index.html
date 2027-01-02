@@ -59,7 +59,7 @@
       .brand { font-size:16px; gap:6px }
       .brand svg { width:25px }
       nav { font-size:13px }
-      nav a:nth-child(3) { display:none }
+      button { -webkit-tap-highlight-color: #c9ff7833 }
       .hero,.walk,.pair { grid-template-columns:1fr; gap:36px; padding:44px 0 }
       .hero { padding-bottom:25px; gap:8px }
       h1 { font-size:clamp(72px,17vw,100px); margin:20px 0 }
@@ -71,7 +71,11 @@
       pre { padding:20px; min-height:145px }
       .shell p { padding:0 20px 20px }
     }
-    @media (max-width:380px) { nav a:nth-child(2) { display:none } }
+    @media (max-width:480px) {
+      header { height:auto; flex-direction:column; align-items:start; padding-top:16px }
+      nav { width:100%; justify-content:space-between; gap:6px; flex-wrap:wrap }
+      nav a { padding:12px 0 }
+    }
   </style>
 </head>
 <body>
@@ -190,7 +194,7 @@ Balance: 19</pre>
       ['$ gq pay 7 payment.gq', 'Paid 7 to bearer file payment.gq\n$ gq balance\nBalance: 12',
         'The sender gets fresh change. Anyone with payment.gq can redeem it, so keep the file private.'],
       ['$ gq receive payment.gq', 'Received 7\n$ gq balance\nBalance: 7',
-        'The mint checks the signatures, marks the serials spent and issues fresh notes. A second claim is refused.']
+        'The sender keeps 12 and the receiver gets 7. The mint marks the serials spent, so a second claim is refused.']
     ];
     buttons.forEach((button, i) => button.addEventListener('click', () => {
       buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
