@@ -1,0 +1,24 @@
+name: Google Qoin wallet tests
+
+on:
+  push:
+    paths: ["googleqoin/**", ".github/workflows/googleqoin-tests.yml"]
+  pull_request:
+    paths: ["googleqoin/**", ".github/workflows/googleqoin-tests.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r googleqoin/requirements.txt
+      - run: python -m unittest discover -s googleqoin/tests -v
+      - run: python -m pip install -r googleqoin/requirements-neuro.txt
+      - run: python -m unittest discover -s googleqoin/tests -p test_neuro.py -v

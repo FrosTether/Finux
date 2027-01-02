@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Google Qoin daily at midnight UTC
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
