@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date, datetime, timezone
 import fcntl
 import hashlib
 import json
@@ -103,7 +104,11 @@ NOTE = b"FINUX/GQ-TEST/1/note\0"
 PAYMENT = b"FINUX/GQ-TEST/1/payment\0"
 
 
-def initialize(home, shared=None):
+def utc_today():
+    return datetime.now(timezone.utc).date()
+
+
+def initialize(home, shared=None, today=None):
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(not any(home.iterdir()), "init needs an empty wallet directory")
     home.chmod(0o700)
@@ -114,9 +119,11 @@ def initialize(home, shared=None):
         mint.mkdir(mode=0o700)
         write(mint / "mint.key", generate(), exclusive=True)
         write(mint / "spent.json", {"serials": []}, exclusive=True)
-    for folder in ("notes", "outbox"):
+    for folder in ("notes", "outbox", "checkpoints"):
         (home / folder).mkdir(mode=0o700)
     write(home / "wallet.key", generate(), exclusive=True)
+    write(home / "epoch.json", {"start": (today or utc_today()).isoformat(),
+                                "cycle_days": 365, "rotations": 0})
     write(home / "config.json", {"mint": str(mint), "id": Keys(read(mint / "mint.key")).id})
 
 
@@ -170,11 +177,22 @@ class Wallet:
             yield self.issuer.sign(NOTE, {"serial": secrets.token_hex(32),
                                           "amount": value, "owner": owner})
 
-    def replace(self, balance, *, received=(), files=None, owner=None):
+    def replace(self, balance, *, received=(), epoch=None, files=None):
         # Consolidate into at most 48 denominations, consuming all old serials.
         files = dict(files or {})
-        for note in self.issue(balance, owner or self.keys.id):
+        owner = self.keys.id
+        if epoch:
+            files["wallet.key"] = generate()
+            owner = Keys(files["wallet.key"]).id
+        notes = list(self.issue(balance, owner))
+        for note in notes:
             files[f"notes/{note['body']['serial']}.note"] = note
+        if epoch:
+            files["epoch.json"] = epoch
+            files[f"checkpoints/{epoch['rotations']}.json"] = {
+                "count": len(notes), "total": balance, "owner": owner,
+                "notes_sha256": digest(sorted(notes, key=lambda n: n["body"]["serial"])),
+            }
         spent = self.spent.union(self.notes, received)
         write(self.mint / "pending.json", {
             "home": str(self.home), "remove": list(self.notes),
@@ -214,15 +232,35 @@ class Wallet:
         return f"Received {amount}"
 
 
-def run(home, args):
+def tick(wallet, today):
+    epoch = read(wallet.home / "epoch.json")
+    elapsed = (today - date.fromisoformat(epoch["start"])).days
+    days = epoch["cycle_days"]
+    require(type(days) is int and days > 0 and elapsed >= 0, "invalid wallet date or cycle")
+    period, day = divmod(elapsed, 4 * days + 1)
+    off = day == 4 * days
+    due = period + int(off)
+    require(0 <= epoch["rotations"] <= due, "clock predates wallet rollover")
+    while epoch["rotations"] < due:
+        epoch["rotations"] += 1
+        wallet.replace(wallet.total, epoch=epoch)
+        wallet = Wallet(wallet.home, wallet.mint)
+    state = "leap day (off)" if off else f"cycle {1 + day // days}/4, day {1 + day % days}/{days}"
+    return wallet, off, f"{state}; rotations: {due}; balance: {wallet.total}"
+
+
+def run(home, args, clock=utc_today):
     if args.command == "init":
-        initialize(home, args.mint.resolve() if args.mint else None)
+        initialize(home, args.mint.resolve() if args.mint else None, clock())
         return f"Initialized {home}"
     mint = Path(read(home / "config.json")["mint"])
     with (mint / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         recover(mint)
-        wallet = Wallet(home, mint)
+        wallet, off, status = tick(Wallet(home, mint), clock())
+        if args.command in ("tick", "status"):
+            return status
+        require(not off or args.command == "balance", "leap day: wallet off until next UTC day")
         if args.command == "pay":
             return wallet.pay(args.amount, args.file)
         if args.command == "receive":
@@ -243,6 +281,8 @@ def main():
     commands.add_parser("init").add_argument("--mint", type=Path, help="existing local mint folder")
     commands.add_parser("mint").add_argument("amount", type=int)
     commands.add_parser("balance")
+    commands.add_parser("status")
+    commands.add_parser("tick", help="catch up missed leap-day rollovers")
     commands.add_parser("change", help="exchange current notes for fresh denominations")
     pay = commands.add_parser("pay")
     pay.add_argument("amount", type=int)

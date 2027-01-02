@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Google Qoin test wallet for leap-day rollover
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/googleqoin/venv/bin/python %h/.local/share/googleqoin/gq.py tick
+UMask=0077
+NoNewPrivileges=true
