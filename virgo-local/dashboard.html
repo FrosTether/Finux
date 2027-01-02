@@ -33,6 +33,7 @@ button{background:var(--ice);color:#04121c;border:0;border-radius:8px;padding:8p
 </div>
 <section class="card"><div class="k">Steps (blue = now, dashed = host ceiling)</div><div class="steps" id="steps"></div></section>
 <section class="card"><div class="k">Last 2 minutes: quota (blue), Virgo CPU (green), VPS load % (amber)</div><canvas id="chart" width="900" height="160"></canvas></section>
+<section class="card"><div class="k">FrostQoin miner (spare CPU, test chain)</div><div class="v" id="miner">–</div><pre id="minerlog"></pre></section>
 <section class="card"><div class="k">Ask Virgo</div><textarea id="q" rows="2">Say hi in one sentence.</textarea><button id="go">Send</button><div id="ans"></div></section>
 <section class="card"><div class="k">Governor log</div><pre id="log"></pre></section>
 <script>
@@ -46,6 +47,8 @@ async function tick(){try{const s=await (await fetch("/governor/status")).json()
  $("state").textContent=s.state;$("quota").textContent=s.current.quota+"%";$("llm").textContent=s.llm_load+"%";
  $("sys").textContent=s.sys_load+"%";$("mem").textContent=s.free_mb+" MB";$("served").textContent=s.served+" / "+s.refused;
  $("steps").innerHTML=s.steps.map((t,i)=>`<div class="st ${i==s.step?"on":""} ${i==s.ceiling?"cap":""}">${t.quota}%<br>${t.slots}× · ${t.max_tokens}t</div>`).join("");
+ const m=s.miner||{state:"off"};$("miner").textContent=m.state+(m.enabled?` · ${m.mining_minutes} min mined`:"");
+ $("minerlog").textContent=(m.note?m.note+"\n":"")+(m.log||[]).slice().reverse().join("\n");
  $("log").textContent=s.events.slice().reverse().join("\n");draw(s.history,s.cores);
 }catch(e){$("sub").textContent="Governor not reachable";}}
 $("go").onclick=async()=>{$("ans").textContent="Thinking…";try{const r=await fetch("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},

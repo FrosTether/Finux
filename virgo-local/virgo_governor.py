@@ -22,6 +22,7 @@ import socketserver
 import subprocess
 import threading
 import time
+import signal
 import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -49,6 +50,14 @@ DEFAULTS = {
     "system_prompt": "You are Virgo, the open source assistant of the Finux project. Answer clearly and briefly.",
     "dry_run": False,            # True = never call systemctl (testing)
     "token": "",                 # required when bind is not loopback
+    # Spare-CPU FrostQoin miner: runs `frostweaver NODE LOCK --weave` while Virgo
+    # sleeps or idles and pauses it the moment a question comes in. Test chain only.
+    "miner": {
+        "enabled": False,
+        "frostweaver": "frostweaver",
+        "node": "127.0.0.1:47101",   # a shared-reward (OM-REHEARSAL) node
+        "lock": "",                  # your payout lock, hex; miner stays off without it
+    },
 }
 
 
@@ -171,6 +180,7 @@ class Governor:
         self._prev_stat = None
         self._prev_unit = None
         self._prev_t = None
+        self.miner = None
         self.apply_quota(force=True)
 
     # -- helpers
@@ -300,6 +310,8 @@ class Governor:
         while True:
             try:
                 self.tick()
+                if self.miner is not None:
+                    self.miner.tick(self.cfg["sample_ms"] / 1000.0)
             except Exception as exc:  # keep governing even if one sample fails
                 self.log(f"sample error: {exc}")
             time.sleep(self.cfg["sample_ms"] / 1000.0)
@@ -348,8 +360,102 @@ class Governor:
                 "active": self.active, "queued": self.queued,
                 "served": self.served, "refused": self.refused,
                 "dry_run": self.cfg["dry_run"], "events": list(self.events[-15:]),
+                "miner": self.miner.status() if self.miner else None,
                 "history": self.history[-240:],
             }
+
+
+# ---------------------------------------------------------------- spare-CPU miner
+class Miner:
+    """Gives Virgo's idle CPU to FrostQoin share mining.
+
+    Like SmartassV2 handing the CPU back when the screen turns off: while Virgo
+    is asleep or idle the miner runs at the lowest priority; when a request
+    arrives it is paused (SIGSTOP) and resumed (SIGCONT) when Virgo is idle again.
+    """
+
+    def __init__(self, cfg, gov):
+        self.cfg = dict(DEFAULTS["miner"], **(cfg.get("miner") or {}))
+        self.gov = gov
+        self.proc = None
+        self.paused = False
+        self.started = 0
+        self.mining_s = 0.0
+        self.lines = []
+        self.note = ""
+
+    @property
+    def enabled(self):
+        return bool(self.cfg.get("enabled") and self.cfg.get("lock"))
+
+    def _reader(self, proc):
+        for raw in proc.stdout:
+            line = raw.decode(errors="replace").strip()
+            if line:
+                self.lines.append(time.strftime("%H:%M:%S ") + line[:200])
+                del self.lines[:-20]
+
+    def _start(self):
+        cmd = ["nice", "-n", "19", self.cfg["frostweaver"], self.cfg["node"], self.cfg["lock"], "--weave"]
+        try:
+            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except OSError as exc:
+            self.note = f"could not start frostweaver: {exc}"
+            self.proc = None
+            return
+        self.started += 1
+        self.paused = False
+        self.note = ""
+        threading.Thread(target=self._reader, args=(self.proc,), daemon=True).start()
+        self.gov.log(f"miner started on {self.cfg['node']}")
+
+    def _signal(self, sig):
+        try:
+            self.proc.send_signal(sig)
+        except (OSError, AttributeError):
+            pass
+
+    def tick(self, dt):
+        if not self.enabled:
+            self.note = "off (set miner.enabled and miner.lock in governor.json)"
+            return
+        busy = self.gov.state == "awake" or (
+            self.gov.free_mb and self.gov.free_mb < self.gov.cfg["min_free_mb"])
+        if self.proc is not None and self.proc.poll() is not None:
+            self.gov.log(f"miner exited with code {self.proc.returncode}")
+            self.proc = None
+            if self.started >= 20:
+                self.note = "stopped after 20 restarts; check the node address and lock"
+                self.cfg["enabled"] = False
+                return
+        if busy:
+            if self.proc is not None and not self.paused:
+                self._signal(signal.SIGSTOP)
+                self.paused = True
+                self.gov.log("miner paused, Virgo is answering")
+            return
+        if self.proc is None:
+            self._start()
+        elif self.paused:
+            self._signal(signal.SIGCONT)
+            self.paused = False
+            self.gov.log("miner resumed, Virgo is idle")
+        if self.proc is not None:
+            self.mining_s += dt
+
+    def stop(self):
+        if self.proc is not None:
+            self._signal(signal.SIGCONT)
+            self.proc.terminate()
+
+    def status(self):
+        running = self.proc is not None and self.proc.poll() is None
+        return {
+            "enabled": self.enabled,
+            "state": "off" if not self.enabled else ("paused" if self.paused else ("mining" if running else "waiting")),
+            "node": self.cfg.get("node"), "mining_minutes": round(self.mining_s / 60, 1),
+            "restarts": max(0, self.started - 1), "note": self.note, "log": self.lines[-8:],
+        }
 
 
 # ---------------------------------------------------------------- HTTP side
@@ -467,6 +573,8 @@ def main():
     if not loopback and not CFG.get("token"):
         raise SystemExit("Refusing to listen on a public address without a token (set VIRGO_TOKEN).")
     GOV = Governor(CFG)
+    GOV.miner = Miner(CFG, GOV)
+    signal.signal(signal.SIGTERM, lambda *_: (GOV.miner.stop(), os._exit(0)))
     GOV.log(f"tier {GOV.tier}, {GOV.cores} cores, {GOV.total_mb} MB, awake ideal step {GOV.awake_ideal}")
     threading.Thread(target=GOV.run, daemon=True).start()
     srv = Server((CFG["bind"], CFG["port"]), Handler)

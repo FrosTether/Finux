@@ -47,3 +47,12 @@ python3 fake_llm.py 18081 3 &
 echo '{"port":18090,"upstream":"127.0.0.1:18081","dry_run":true}' > /tmp/g.json
 VIRGO_CONFIG=/tmp/g.json python3 virgo_governor.py
 ```
+
+## Spare-CPU FrostQoin mining (test chain)
+
+While Virgo sleeps or idles, the governor runs `frostweaver NODE LOCK --weave`
+at the lowest priority, so spare CPU mines shared-reward shares. The moment a
+question comes in, the miner is paused, and it resumes once Virgo is idle
+again. It is off until `miner.enabled` and `miner.lock` are set in
+`/opt/virgo/governor.json`; point `miner.node` at an OM-REHEARSAL node. Test
+coins only: mainnet has no genesis yet.
