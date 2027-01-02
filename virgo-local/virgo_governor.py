@@ -14,6 +14,7 @@ a while. On top of that it keeps headroom for whatever else runs on the VPS
 
 Standard library only. It also serves the chat API proxy and a live dashboard.
 """
+import hmac
 import http.client
 import http.server
 import json
@@ -27,6 +28,9 @@ import urllib.parse
 import virgo_brain as brain
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# secrets.token_urlsafe(32) is 43 characters: 256 bits, which stays at 128 bits
+# of security even against a quantum search (Grover halves the exponent).
+MIN_PUBLIC_TOKEN = 43
 CONFIG_PATH = os.environ.get("VIRGO_CONFIG", os.path.join(HERE, "governor.json"))
 
 DEFAULTS = {
@@ -449,7 +453,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def authorized(self):
         if not CFG.get("token"):
             return True
-        return self.headers.get("Authorization", "") == "Bearer " + CFG["token"]
+        sent = self.headers.get("Authorization", "").encode()
+        return hmac.compare_digest(sent, ("Bearer " + CFG["token"]).encode())
 
     def send_json(self, code, obj):
         body = json.dumps(obj).encode()
@@ -588,6 +593,11 @@ def main():
     loopback = CFG["bind"] in ("127.0.0.1", "localhost", "::1")
     if not loopback and not CFG.get("token"):
         raise SystemExit("Refusing to listen on a public address without a token (set VIRGO_TOKEN).")
+    if not loopback and len(CFG["token"]) < MIN_PUBLIC_TOKEN:
+        raise SystemExit(
+            f"A public token needs at least {MIN_PUBLIC_TOKEN} characters (256 bits). Make one with: "
+            "python3 -c 'import secrets; print(secrets.token_urlsafe(32))'"
+        )
     GOV = Governor(CFG)
     GOV.log(f"tier {GOV.tier}, {GOV.cores} cores, {GOV.total_mb} MB, awake ideal step {GOV.awake_ideal}")
     GOV.log(f"knowledge sections: {', '.join(CFG['knowledge'])}")

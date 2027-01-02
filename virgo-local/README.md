@@ -77,7 +77,24 @@ ssh root@SERVER_IP 'bash -s' < virgo-install.sh
 Everything binds to 127.0.0.1. To see the dashboard, open a tunnel
 (`ssh -L 8090:127.0.0.1:8090 root@SERVER_IP`) and browse to
 http://localhost:8090. To serve it publicly, set `"bind"` and `"token"` in
-`/opt/virgo/governor.json`; the governor refuses a public bind with no token.
+`/opt/virgo/governor.json`; the governor refuses a public bind with no token
+or with a token shorter than 256 bits. Make one with
+`python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`.
+
+### Quantum hardening
+
+Virgo has no public-key cryptography of its own, so there is nothing for a
+quantum computer to break with Shor's algorithm. What it does have is
+hardened against Grover's search:
+
+- The model download is pinned by SHA-256 and refused on mismatch, on every
+  run, not just by file size.
+- A public API token must be at least 256 bits, which keeps 128 bits of
+  security against a quantum search, and it is checked in constant time.
+
+The one piece still outside that: llama.cpp is fetched as the latest GitHub
+release, verified by HTTPS only. The TLS connection itself is as quantum-safe
+as the client's TLS library.
 
 ### Point Virgo at the live chain
 
