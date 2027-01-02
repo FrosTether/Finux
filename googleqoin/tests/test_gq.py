@@ -1,6 +1,7 @@
 import os
 from argparse import Namespace
-from datetime import date, timedelta
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from pathlib import Path
 import subprocess
 import sys
@@ -19,7 +20,7 @@ class WalletTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         base = Path(tmp.name)
         self.a, self.b, self.file = base / "a", base / "b", base / "payment.gq"
-        self.start = date(2024, 2, 29)
+        self.start = gq.utc_today()
         self.day = 0
         self.cmd("init", mint=None)
         self.cmd("init", self.b, mint=self.a / "mint")
@@ -54,12 +55,16 @@ class WalletTests(unittest.TestCase):
 
     def test_payment_race(self):
         self.cmd("pay", amount=19)
-        processes = [subprocess.Popen(
-            [sys.executable, gq.__file__, "receive", self.file],
-            env=dict(os.environ, GQ_HOME=str(self.b)), stderr=subprocess.PIPE,
-            stdout=subprocess.PIPE) for _ in range(2)]
-        outputs = [p.communicate(timeout=15) for p in processes]
-        self.assertEqual(sorted(p.returncode for p in processes), [0, 2], outputs)
+
+        def redeem(_):
+            return subprocess.run(
+                [sys.executable, gq.__file__, "receive", self.file],
+                env=dict(os.environ, GQ_HOME=str(self.b)), capture_output=True, timeout=90)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outputs = list(pool.map(redeem, range(2)))
+        self.assertEqual(sorted(p.returncode for p in outputs), [0, 2], outputs)
+        self.assertIn(b"already spent", b"".join(p.stderr for p in outputs))
         self.assertEqual(self.cmd("balance", self.b), "Balance: 19")
 
     def test_note_tamper(self):
