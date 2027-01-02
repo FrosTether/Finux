@@ -16,8 +16,14 @@ install -d -o virgo -g virgo /opt/virgo /opt/virgo/models /opt/virgo/bin
 
 # ---- governor files (embedded)
 echo "__GOVERNOR_B64__" | base64 -d > /opt/virgo/virgo_governor.py
+echo "__BRAIN_B64__" | base64 -d > /opt/virgo/virgo_brain.py
 echo "__DASHBOARD_B64__" | base64 -d > /opt/virgo/dashboard.html
-[ -f /opt/virgo/governor.json ] || echo '{}' > /opt/virgo/governor.json
+[ -f /opt/virgo/governor.json ] || cat > /opt/virgo/governor.json <<'JSON'
+{
+  "explorer": "",
+  "ground_live": true
+}
+JSON
 chown virgo:virgo /opt/virgo/*.py /opt/virgo/*.html /opt/virgo/governor.json
 
 # ---- model server: llama.cpp prebuilt, falls back to a source build

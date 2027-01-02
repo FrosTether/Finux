@@ -1,0 +1,31 @@
+name: Virgo tests
+
+on:
+  push:
+    paths: ["virgo-local/**", ".github/workflows/virgo-tests.yml"]
+  pull_request:
+    paths: ["virgo-local/**", ".github/workflows/virgo-tests.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m unittest discover -s virgo-local/tests -v
+      - name: Installer embeds the same files
+        run: |
+          cd virgo-local
+          bash make_installer.sh
+          bash -n virgo-install.sh
+          python3 - <<'PY'
+          import base64, pathlib, re
+          text = pathlib.Path("virgo-install.sh").read_text()
+          for name in ("virgo_governor.py", "virgo_brain.py", "dashboard.html"):
+              m = re.search(r'echo "([A-Za-z0-9+/=]+)" \| base64 -d > /opt/virgo/' + re.escape(name), text)
+              assert m, f"{name} missing from installer"
+              assert base64.b64decode(m.group(1)) == pathlib.Path(name).read_bytes(), f"{name} stale"
+          print("installer matches sources")
+          PY
