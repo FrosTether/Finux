@@ -11,7 +11,7 @@ governor modelled on the SmartassV2 Android CPU governor.
 | Dashboard | `dashboard.html` | Served at `/` by the governor: state, quota steps, CPU chart, a prompt box |
 | Installer | `install.template.sh` → `virgo-install.sh` | Builds a one-file installer with the three files above embedded |
 | Test stand-in | `fake_llm.py` | Fake model server that burns CPU, for testing the governor |
-| Tests | `tests/test_virgo_brain.py` | Unit tests for the grounding layer; no model or network needed |
+| Tests | `tests/` | Grounding, governor concurrency and HTTP overload tests; no model or external network needed |
 
 ## What makes Virgo useful
 
@@ -46,6 +46,24 @@ so the governor owns the prompt:
 
 Device tiers follow the Frost.ai adaptive kernel: LITE, CORE, APEX. A 2-core,
 2 GB VPS is LITE and gets the 0.5B model; 4 GB or more gets the 1.5B model.
+
+### Handling bursts
+
+The installer sets llama.cpp's generation threads to `nproc`. That is separate
+from how many requests Virgo runs at once: one on LITE, up to two on CORE
+and APEX. Raising the queue limit does not speed up generation.
+
+- `max_queued` in `governor.json` defaults to 8 waiting requests. Set it to
+  an integer from 0 (no waiting) to 64. Restart the governor after changing it.
+  A full queue returns HTTP 503; clients should back off before retrying.
+- HTTP handlers are capped at `max_queued` plus the tier's maximum active
+  slots plus four, so a full inference queue still leaves room for status
+  checks. At the connection limit, the server attempts a 503 before reading
+  the request. These early refusals aren't included in `refused`.
+- One background worker applies CPU quotas without blocking admission or
+  status. It skips superseded targets and retries failed updates. Compare
+  `current.quota` (target) with `applied_quota` (last successful command,
+  `null` before confirmation, after failure or in dry run) at `/governor/status`.
 
 ## Install
 
