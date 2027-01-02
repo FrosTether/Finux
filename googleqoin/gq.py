@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import sys
 import tempfile
 
@@ -249,6 +250,21 @@ def tick(wallet, today):
     return wallet, off, f"{state}; rotations: {due}; balance: {wallet.total}"
 
 
+def confirm_neuro(board):
+    # Bound native driver setup as well as sampling; no wallet material is passed.
+    label = "simulated board" if board == -1 else f"board {board}"
+    print(f"BrainFlow {label}: 2 s baseline, then 2 s gesture. Not proof of intent.",
+          file=sys.stderr)
+    try:
+        result = subprocess.run(
+            [sys.executable, Path(__file__).with_name("neuro.py"), str(board)],
+            timeout=15, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError("signal timeout; payment declined") from None
+    require(result.returncode == 0, "no confirmation; payment declined")
+
+
 def run(home, args, clock=utc_today):
     if args.command == "init":
         initialize(home, args.mint.resolve() if args.mint else None, clock())
@@ -257,11 +273,18 @@ def run(home, args, clock=utc_today):
     with (mint / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         recover(mint)
-        wallet, off, status = tick(Wallet(home, mint), clock())
+        today = clock()
+        wallet, off, status = tick(Wallet(home, mint), today)
         if args.command in ("tick", "status"):
             return status
         require(not off or args.command == "balance", "leap day: wallet off until next UTC day")
         if args.command == "pay":
+            if args.confirm == "neuro":
+                require(0 < args.amount <= wallet.total, "invalid payment amount")
+                confirm_neuro(args.board if args.board is not None else -1)
+                require(clock() == today, "UTC date changed; retry payment")
+            else:
+                require(args.board is None, "--board requires --confirm neuro")
             return wallet.pay(args.amount, args.file)
         if args.command == "receive":
             return wallet.receive(args.file)
@@ -287,6 +310,8 @@ def main():
     pay = commands.add_parser("pay")
     pay.add_argument("amount", type=int)
     pay.add_argument("file", type=Path)
+    pay.add_argument("--confirm", choices=["neuro"], help="require an experimental alpha rise")
+    pay.add_argument("--board", type=int, help="BrainFlow board ID (default: -1, synthetic)")
     commands.add_parser("receive").add_argument("file", type=Path)
     args = parser.parse_args()
     os.umask(0o077)
